@@ -1,4 +1,5 @@
 dist/
+release/
 .cache/
 __pycache__/
 

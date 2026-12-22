@@ -36,4 +36,4 @@ These settings are in GTA under **Pause, Settings, PengVIn, Mods**.
 
 ## Licences
 
-GPL-3.0-or-later. The icon follows PandaMart by Leejangh (GPL-3.0-or-later) and VISE by letilav0 (MIT, Copyright (c) 2026 letilav0). Rock Hard uses YARG.Core and YARG's art (LGPL-3.0-or-later), see the game's Credits. It runs in Electron: `app/LICENSE` and `app/LICENSES.chromium.html`.
+GPL-3.0-or-later, see `LICENSE`. The source is on the page this download came from. The icon follows PandaMart by Leejangh (GPL-3.0-or-later) and VISE by letilav0 (MIT, Copyright (c) 2026 letilav0). Rock Hard uses YARG.Core and YARG's art (LGPL-3.0-or-later), see the game's Credits. It runs in Electron: `app/LICENSE` and `app/LICENSES.chromium.html`.

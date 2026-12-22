@@ -25,35 +25,35 @@ Take out your phone, open Rock Hard and play along while someone else drives. It
 
 - GTA VI **1.0.2.1** running in **PengVIn 0.3.1** or newer, on Linux.
 - **KDE Plasma on Wayland** works best: Rock Hard follows GTA's window anywhere. On other Wayland desktops GTA has to be fullscreen. GNOME and X11 are untested.
+- A 64-bit Intel or AMD PC with glibc 2.38 or newer: current Arch, Fedora, Ubuntu 24.04 or Debian 13. On older systems, build it yourself.
 - About 300 MB of space.
 
 ## Install
 
-**1. Get the tools.** On Arch or CachyOS:
+1. **Download** `rock-hard-…-linux-x64.tar.gz` from this repo's **Releases** page.
+2. **Unpack it.** You get one folder, `rock-hard`. There is nothing to build or run.
+3. **Put that folder in your mods folder.** PengVIn's usual one is `~/.local/share/PengVIn/mods`. The launcher shows yours under **Mods**.
+4. **Turn it on.** In the PengVIn Launcher, open **Mods** and switch on **Rock Hard**. Start GTA.
+
+> **Back up your saves before the first run.** The icon is added to the phone's own app list while GTA runs. If GTA ever closes right after that, Rock Hard notices and leaves the icon off.
+
+**To update,** close GTA, delete the old `rock-hard` folder from the mods folder and put the new one there. Your songs, scores and settings are kept elsewhere, in `.pengvin/data/rock-hard/`.
+
+### Or build it yourself
+
+You need Git with LFS, the .NET 10 SDK, Node.js, Python 3 with Pillow, ffmpeg, g++ 11 or newer, curl and unzip. On Arch or CachyOS:
 
 ```bash
 sudo pacman -S --needed git git-lfs dotnet-sdk-10.0 nodejs npm python-pillow ffmpeg gcc curl unzip
 ```
 
-On other systems you need the same: Git with LFS, the .NET 10 SDK, Node.js, Python 3 with Pillow, ffmpeg, g++ 11 or newer, curl and unzip.
-
-**2. Get Rock Hard and build it.** Copy this page's HTTPS address, run `git clone` with it, and open a terminal in the new `rock-hard` folder. The first build takes about five minutes and downloads the engine and its art.
+Copy this page's HTTPS address, run `git clone` with it, and open a terminal in the new `rock-hard` folder. The first build takes about five minutes and downloads the engine and its art.
 
 ```bash
 ./build-game.sh && ./build.sh
 ```
 
-**3. Copy it to your mods folder.** This is PengVIn's usual one. The launcher shows yours under **Mods**.
-
-```bash
-cp -r dist/rock-hard ~/.local/share/PengVIn/mods/
-```
-
-**4. Turn it on.** In the PengVIn Launcher, open **Mods** and switch on **Rock Hard**. Start GTA.
-
-> **Back up your saves before the first run.** The icon is added to the phone's own app list while GTA runs. If GTA ever closes right after that, Rock Hard notices and leaves the icon off.
-
-**To update,** close GTA, delete `dist` here and the old `rock-hard` folder in the mods folder, then do steps 2 and 3 again. Your songs, scores and settings are kept elsewhere, in `.pengvin/data/rock-hard/`.
+The finished folder is `dist/rock-hard`. Go on with step 3 above. To build again later, delete `dist` first.
 
 ## Play
 
@@ -86,7 +86,7 @@ These settings are in GTA under **Pause, Settings, PengVIn, Mods**.
 | It trails behind the phone, or runs ahead | Raise or lower **Over GTA: tracking** |
 | GTA slows down | Lower **Over GTA: frame rate** |
 | No icon on the phone | Turn **Icon on the phone** off and on, then restart GTA. F8 always works |
-| It doesn't start | Read `.pengvin/logs/rock-hard.log` in the mods folder |
+| It doesn't start | Read `.pengvin/logs/rock-hard.log` in the mods folder. If it mentions the sandbox, turn on **Run without browser sandbox** |
 
 **Other mods:** VISE isn't needed. If it is there, Rock Hard uses its way onto the phone. The phone has room for two apps added without VISE, so Rock Hard and PandaMart should fit side by side.
 
@@ -104,7 +104,7 @@ It only contacts `api.enchor.us`, `files.enchor.us` and `raw.githubusercontent.c
 | `demo/` | A stand-in engine with one test song |
 | `test/` | A stand-in for PengVIn, GTA's phone and the player |
 
-`test/run.sh dist/rock-hard` plays through a built mod without GTA. `test/offscreen.sh` runs it on a virtual screen. `./build.sh --demo` skips the game and packs in one test song.
+`test/run.sh dist/rock-hard` plays through a built mod without GTA. `test/offscreen.sh` runs it on a virtual screen. `./build.sh --demo` skips the game and packs in one test song. `./package.sh` wraps a finished build for a release.
 
 ## Licences
 
