@@ -25,8 +25,8 @@
 class Grid {
     using Clock = std::chrono::steady_clock;
     static constexpr uint64_t OPEN = 0xA6F162820AC173A1, CLOSE = 0x74EC2C525D399F5C, CLEARED = 0xE8F92156D811AA3F, TEXT = 0x2383CE86E9D52467,
-                              PEEK = 0x0D8086C86FDC8EFC, WHO = 0x6BB683FC651CCE47;                          // PengVIn's native_catalog.rs has them all
-    static constexpr uint32_t HOME = 0x5AF9E133, HOME_CLASS = 0x910D6A0F, WRAPPER_CLASS = 0x3300F2B0, ITEM_CLASS = 0x5E564F80, LUCIA = 0xD058819F;
+                              PEEK = 0x0D8086C86FDC8EFC;                                                    // PengVIn's native_catalog.rs has them all
+    static constexpr uint32_t HOME = 0x5AF9E133, HOME_CLASS = 0x910D6A0F, WRAPPER_CLASS = 0x3300F2B0, ITEM_CLASS = 0x5E564F80;
     static constexpr uint32_t CHANNEL = 0xC44A10D7, FOCUS = 0x984750E7, FOCUS_LOST = 0xDA4D50F6, PRESSED = 0xB841988C, REMINDERS = 0x42AB4B87, BACK = 0x728E4B44, REMINDER_LIST = 0x2F365538;
     static constexpr uint64_t LIST = 0x28;           // of the home object's fields, which begin 8 in
 
@@ -41,7 +41,7 @@ class Grid {
     struct Screen { uint64_t object, kind; uint32_t hash; };
     std::vector<Screen> screens;                     // oldest first
     uint64_t home = 0;
-    bool filling = false, reminders = false, marked = false, lucia = false;
+    bool filling = false, reminders = false, marked = false;
     int slot = -1;
     Clock::time_point heard{}, added{};
     std::atomic<bool> chosen{false}, launch{false};
@@ -49,7 +49,7 @@ class Grid {
     // The icon and the name, over the stock ones.
     std::vector<uint8_t> icon, label;                // 256 x 256, and LABEL_W x LABEL_H
     static constexpr int LABEL_W = 184, LABEL_H = 64;
-    int shown = -1;                                  // what is laid now: slot * 4 + lucia * 2 + chosen
+    int shown = -1;                                  // what is laid now: slot * 2 + chosen
 
     // PengVIn's own reader: false, never a fault. Not process_vm_readv, which reads the game's code but not its data:
     // that is mapped by the graphics driver, and the kernel refuses to copy from there.
@@ -153,8 +153,6 @@ class Grid {
         if (hash != HOME) return;
         if (is_home(object)) home = object + 8;
         else { char t[120]; std::snprintf(t, sizeof t, "the home screen isn't as known: object %llx, class %llx, kind %08x", static_cast<unsigned long long>(object), static_cast<unsigned long long>(r64(object)), r32(r64(object) + 0x18)); trace(t); }
-        uint64_t zero = 0, who[4]{};
-        if (host->natives.invoke && host->natives.invoke(WHO, &zero, 1, who, 4)) lucia = uint32_t(who[0]) == LUCIA;
         reminders = false;
     }
     void closed(uint64_t object) {
@@ -223,11 +221,11 @@ class Grid {
     void lay(int what) {
         shown = what;
         if (what < 0) { host->texture_layers.clear(host->texture_layers.ctx, 512, 1024); return; }
-        const int place = what / 4; const bool tall = what & 2, name = what & 1;
+        const int place = what / 2; const bool name = what & 1;
         // Measured on flattened screenshots: the game's icons are 38 x 42.3 there, which is round on the phone. One more
-        // all round, or the edge of the tile below shows. Lucia's rows are PandaMart's.
-        constexpr double X[4] = {98.5, 203.2, 307.9, 412.5}, Y[2][4] = {{372.5, 490, 607.5, 725.3}, {379, 497.5, 616, 734}}, rx = 39, ry = 43.5;
-        const double cx = X[place % 4], cy = Y[tall][std::min(place / 4, 3)];
+        // all round, or the edge of the tile below shows. Jason's phone and Lucia's have the same rows.
+        constexpr double X[4] = {98.5, 203.2, 307.9, 412.5}, Y[4] = {372.5, 490, 607.5, 725.3}, rx = 39, ry = 43.5;
+        const double cx = X[place % 4], cy = Y[std::min(place / 4, 3)];
         std::vector<uint8_t> px(512 * 1024 * 4, 0);
         std::vector<std::array<uint32_t, 4>> parts;  // a box for each line of a round thing: the wallpaper stays around it
         for (int y = int(cy - ry); y <= int(cy + ry); ++y) {
@@ -286,7 +284,7 @@ public:
         if (!on) return false;
         if (marked && Clock::now() - added > std::chrono::seconds(6)) { marked = false; unlink(mark.c_str()); }
         const bool here = free && slot >= 0 && !reminders && at_home() && !vise();
-        const int what = here ? slot * 4 + lucia * 2 + chosen : -1;
+        const int what = here ? slot * 2 + chosen : -1;
         if (!free) shown = -1;                       // its own pictures are there now, and it clears them
         else if (what != shown) lay(what);
         return launch.exchange(false) && here;

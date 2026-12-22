@@ -57,7 +57,7 @@ extern "C" __attribute__((visibility("default"))) ssize_t process_vm_readv(pid_t
 // spoils the old one, as the script's memory may be tidied then.
 namespace fake_phone {
 constexpr uint64_t OPEN = 0xA6F162820AC173A1, CLOSE = 0x74EC2C525D399F5C, CLEARED = 0xE8F92156D811AA3F, TEXT = 0x2383CE86E9D52467, PEEK = 0x0D8086C86FDC8EFC;
-static uint8_t* image; static std::map<uint64_t, NativeWatch> watches; static uint64_t home[8], list[4]; static uint32_t kinds[4][32]; static int told_field, told_append, locks, moved; static bool lucia;
+static uint8_t* image; static std::map<uint64_t, NativeWatch> watches; static uint64_t home[8], list[4]; static uint32_t kinds[4][32]; static int told_field, told_append, locks, moved;
 static std::vector<std::array<uint32_t, 4>> boxes; static std::vector<uint8_t> laid_px; static int icon_clears;
 static uint64_t* make(size_t words) { return static_cast<uint64_t*>(calloc(words, 8)); }
 static uint32_t& w32(uint64_t at) { return *reinterpret_cast<uint32_t*>(at); }
@@ -93,7 +93,6 @@ static void build(Host& h) {
     h.title_base = reinterpret_cast<uintptr_t>(image); title_image = image;
     h.memory.read = [](uintptr_t at, uint8_t* to, size_t n) { if (at < 0x10000) return false; memcpy(to, reinterpret_cast<void*>(at), n); return true; };
     h.native_watch.watch = [](uintptr_t, const NativeWatch* w) -> uint64_t { assert(w->size == 40); watches[w->hash] = *w; return watches.size(); };
-    h.natives.invoke = [](uint64_t hash, const uint64_t*, size_t, uint64_t* out, size_t) { assert(hash == 0x6BB683FC651CCE47); out[0] = lucia ? 0xD058819F : 1; return true; };
 }
 // As the game's scripts call one: heard before and after it. What it answers may take the place of what it was given.
 static bool overwrites = true;
@@ -261,10 +260,10 @@ int main(int argc, char** argv) {
         native(CLOSE, {reinterpret_cast<uint64_t>(kinds[3])}); look(3);
         CHECK("icon: back after it", !boxes.empty());
         away(); frames(3); CHECK("icon: gone with the phone", boxes.empty());
-        lucia = true; show(15, 0x53484F50); look(4);
-        CHECK("icon: beside PandaMart's, on Lucia's phone", count() == 16 && id(14) == 0x53484F50 && id(15) == OURS && spans() == (std::array<uint32_t, 4>{374, 691, 451, 777}));
+        show(15, 0x53484F50); look(4);
+        CHECK("icon: beside PandaMart's", count() == 16 && id(14) == 0x53484F50 && id(15) == OURS && spans() == (std::array<uint32_t, 4>{374, 682, 451, 769}));
         away(); show(16); look(2); CHECK("icon: a full home screen is left alone", count() == 16 && id(15) == 115 && told_field == 0 && boxes.empty());
-        away(); lucia = false; clears_first = overwrites = false; show(14); look(2);
+        away(); clears_first = overwrites = false; show(14); look(2);
         CHECK("icon: also when the home screen is announced first", count() == 15 && id(14) == OURS && !boxes.empty());
         for (int i = 0; i < 390; ++i) { quiet(); frames(1); }
         CHECK("icon: all went well, that is known too", access(mark.c_str(), F_OK) != 0);
