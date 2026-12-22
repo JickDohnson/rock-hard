@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rock Hard</title>
+<meta name="description" content="Rock Hard: a guitar and bass rhythm game. Play your own Clone Hero and YARG songs or download charts from Chorus.">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="game.css">
+<link rel="stylesheet" href="themes.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<main class="app">
+  <section class="screen" id="screen" aria-label="Game">
+    <div class="glow" id="glow"></div>
+    <div class="songbg" id="bgImage" hidden></div>
+    <video class="songbg" id="bgVideo" muted playsinline preload="auto" hidden></video>
+    <canvas id="highway"></canvas>
+
+    <!-- In-game HUD -->
+    <div class="hud" id="hud" aria-live="off" hidden>
+      <div class="rock" title="Rock meter">
+        <canvas id="rockMeter" width="220" height="130"></canvas>
+        <span class="lbl">ROCK</span>
+      </div>
+      <div class="scorebox" id="scorebox">
+        <span class="fcmark">FC</span>
+        <div class="stars" id="stars"></div>
+        <b id="score">0</b>
+        <span class="pb" id="pbDelta"></span>
+        <span class="streak" id="streak"></span>
+      </div>
+      <div class="callout" id="callout"></div>
+      <div class="break" id="breakBox" hidden><small>Break</small><b id="breakNum">0</b><i><span id="breakBar"></span></i></div>
+      <div class="solo" id="solo" hidden><small>Solo</small><b id="soloTop">0%</b><span id="soloBottom">0/0</span></div>
+      <div class="lyrics" id="lyrics" hidden><p id="lyricLine"></p></div>
+      <div class="practicetag" id="practiceTag" hidden></div>
+      <div class="fps" id="fps" hidden></div>
+      <div class="progress"><i id="progress"></i></div>
+    </div>
+    <!-- Touch controls (phones, tablets): tap the frets; ★ star power; ❚❚ pause -->
+    <div class="touchpad" id="touchPad" hidden aria-hidden="true"></div>
+    <div class="touchbtns" id="touchBtns" hidden>
+      <button type="button" class="tbtn pause" id="touchPause" aria-label="Pause">❚❚</button>
+      <button type="button" class="tbtn sp" id="touchSp" aria-label="Star power">★</button>
+    </div>
+    <div class="countdown" id="countdown" hidden></div>
+
+    <!-- Loading -->
+    <div class="menu loading" id="mLoading">
+      <p class="logo">Rock<span> Hard</span></p>
+      <p class="loadtext" id="loadText">Loading the game engine…</p>
+    </div>
+
+    <!-- Main menu -->
+    <div class="menu main" id="mMain" hidden>
+      <div class="tint" aria-hidden="true"></div>
+      <div class="mainleft">
+        <h1 class="logo">Rock<span> Hard</span></h1>
+        <p class="tagline">Guitar and bass</p>
+        <nav class="items">
+          <button type="button" class="item" data-nav data-go="songs">Play <small id="mineCount">Your songs, setlists, Chorus</small></button>
+          <button type="button" class="item" data-nav data-go="settings">Settings <small>Controls, audio, calibration</small></button>
+          <button type="button" class="item" data-nav data-go="credits">Credits</button>
+          <a class="item" id="exit" href="rockhard://exit/" data-nav>Exit</a>
+        </nav>
+      </div>
+      <div class="tiles">
+        <button type="button" class="tile big" id="continueTile" data-nav hidden>
+          <span class="tart" id="continueArt"></span>
+          <span class="tt"><small>Continue</small><b id="continueTitle"></b><span id="continueSub"></span></span>
+        </button>
+        <div class="tile"><small>Library</small><b id="libCount">No songs yet</b><span id="libSub">Add a folder, or get the main setlist</span></div>
+      </div>
+      <footer class="legend" data-legend="main"></footer>
+    </div>
+
+    <!-- Song select -->
+    <div class="menu songs" id="mSongs" hidden>
+      <div class="tint" id="songTint" aria-hidden="true"></div>
+      <header class="sbar">
+        <button type="button" class="back" data-nav data-back aria-label="Back">‹</button>
+        <p class="minilogo">Rock<span> Hard</span></p>
+        <div class="srctabs" role="tablist" aria-label="Song source">
+          <button type="button" role="tab" class="srctab" data-src="mine" data-nav>My songs</button>
+          <button type="button" role="tab" class="srctab" data-src="setlist" data-nav>Main setlist</button>
+          <button type="button" role="tab" class="srctab" data-src="fest" data-nav>Festival</button>
+          <button type="button" role="tab" class="srctab" data-src="find" data-nav>Find songs</button>
+        </div>
+        <small class="count" id="songCount"></small>
+        <div class="adds">
+          <button type="button" class="chip" id="advBtn" data-nav hidden>Advanced search</button>
+          <button type="button" class="chip" id="dlAll" data-nav hidden>Download all</button>
+          <button type="button" class="chip" id="addFolder" data-nav>Add folder</button>
+          <label class="chip" for="addSng" tabindex="0" data-nav>Add .sng<input id="addSng" type="file" accept=".sng" multiple hidden></label>
+          <input id="addFolderInput" type="file" webkitdirectory multiple hidden>
+        </div>
+        <label class="searchbox"><i class="fb blue"></i>
+          <input id="search" type="search" placeholder="Search songs, artists, charters" aria-label="Search songs" autocomplete="off" data-nav></label>
+      </header>
+      <div class="sortrow" id="sortRow" role="radiogroup" aria-label="Sort songs">
+        <span class="lbl"><i class="fb yellow"></i>Sort</span>
+      </div>
+      <div class="cols">
+        <div class="table">
+          <div class="th" id="listHead"></div>
+          <div class="list" id="songList" role="listbox" tabindex="0" aria-label="Songs" data-nav></div>
+        </div>
+        <div class="rail" id="rail" aria-label="Jump to"></div>
+        <!-- The selected song as a record sleeve: art across the top with the title on it, then facts, parts, your
+             best, one button that follows the song's state (Download, a progress bar, Play) and small links. -->
+        <aside class="detail" id="detail">
+          <div class="sleeve">
+            <div class="art" id="art"><span id="artText"></span><em class="year" id="dYear" hidden></em></div>
+            <div class="sleevehead"><h3 id="dTitle"></h3><p class="artist" id="dArtist"></p></div>
+          </div>
+          <div class="sleevebody">
+            <p class="facts" id="dMeta"></p>
+            <ul class="parts" id="dParts"></ul>
+            <p class="best" id="dBest"></p>
+            <p class="note" id="dNote"></p>
+            <div class="actions">
+              <button type="button" class="go" id="choose" data-nav>Play</button>
+              <div class="links">
+                <button type="button" id="dCancel" data-nav hidden>Cancel download</button>
+                <button type="button" id="dFav" data-nav aria-pressed="false">☆ Favorite</button>
+                <button type="button" id="dRemove" data-nav hidden>Remove download</button>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+      <div class="empty" id="songsEmpty" hidden>
+        <h3>Add your songs</h3>
+        <p>Pick a folder of Clone Hero or YARG songs (each with <code>notes.chart</code> or <code>notes.mid</code>, <code>song.ini</code> and audio), pick <code>.sng</code> files, or drop either anywhere on this screen. Songs stay on this computer.</p>
+        <p class="note" id="rememberNote"></p>
+        <p class="note">Or get songs from the <b>Main setlist</b>, <b>Festival</b> and <b>Find songs</b> tabs above.</p>
+        <div class="row">
+          <button type="button" class="go" id="reconnect" data-nav hidden>Reopen my song folder</button>
+          <button type="button" class="go" id="emptyFolder" data-nav>Choose song folder</button>
+          <label class="chip" for="addSng" tabindex="0" data-nav>Choose .sng files</label>
+        </div>
+      </div>
+      <div class="scanning" id="scanning" hidden></div>
+      <footer class="legend" data-legend="songs"></footer>
+    </div>
+
+    <!-- Advanced search on Chorus (Find songs: hold blue, or the Advanced button) -->
+    <div class="adv" id="adv" hidden>
+      <form class="abox" id="advForm" role="dialog" aria-modal="true" aria-labelledby="advTitle" autocomplete="off">
+        <header class="ahead"><h3 id="advTitle">Advanced search</h3><small>Chorus charts with guitar or bass</small></header>
+        <div class="agrid">
+          <section class="acol">
+            <p class="alabel">Search by <span>Exact</span><span>Exclude</span></p>
+            <div class="arow"><input type="text" data-q="name" placeholder="Song name" aria-label="Song name" autocomplete="off" data-nav>
+              <button type="button" class="tog" data-q="name" data-f="exact" aria-pressed="false" aria-label="Song name: exact match" data-nav></button>
+              <button type="button" class="tog" data-q="name" data-f="exclude" aria-pressed="false" aria-label="Song name: exclude" data-nav></button></div>
+            <div class="arow"><input type="text" data-q="artist" placeholder="Artist" aria-label="Artist" autocomplete="off" data-nav>
+              <button type="button" class="tog" data-q="artist" data-f="exact" aria-pressed="false" aria-label="Artist: exact match" data-nav></button>
+              <button type="button" class="tog" data-q="artist" data-f="exclude" aria-pressed="false" aria-label="Artist: exclude" data-nav></button></div>
+            <div class="arow"><input type="text" data-q="album" placeholder="Album" aria-label="Album" autocomplete="off" data-nav>
+              <button type="button" class="tog" data-q="album" data-f="exact" aria-pressed="false" aria-label="Album: exact match" data-nav></button>
+              <button type="button" class="tog" data-q="album" data-f="exclude" aria-pressed="false" aria-label="Album: exclude" data-nav></button></div>
+            <div class="arow"><input type="text" data-q="genre" placeholder="Genre" aria-label="Genre" autocomplete="off" data-nav>
+              <button type="button" class="tog" data-q="genre" data-f="exact" aria-pressed="false" aria-label="Genre: exact match" data-nav></button>
+              <button type="button" class="tog" data-q="genre" data-f="exclude" aria-pressed="false" aria-label="Genre: exclude" data-nav></button></div>
+            <div class="arow"><input type="text" data-q="year" placeholder="Year" aria-label="Year" autocomplete="off" data-nav>
+              <button type="button" class="tog" data-q="year" data-f="exact" aria-pressed="false" aria-label="Year: exact match" data-nav></button>
+              <button type="button" class="tog" data-q="year" data-f="exclude" aria-pressed="false" aria-label="Year: exclude" data-nav></button></div>
+            <div class="arow"><input type="text" data-q="charter" placeholder="Charter" aria-label="Charter" autocomplete="off" data-nav>
+              <button type="button" class="tog" data-q="charter" data-f="exact" aria-pressed="false" aria-label="Charter: exact match" data-nav></button>
+              <button type="button" class="tog" data-q="charter" data-f="exclude" aria-pressed="false" aria-label="Charter: exclude" data-nav></button></div>
+          </section>
+          <section class="acol">
+            <p class="alabel">Part</p>
+            <div class="seg" id="advPart">
+              <button type="button" data-v="" aria-pressed="true" data-nav>Any</button><button type="button" data-v="guitar" aria-pressed="false" data-nav>Guitar</button><button type="button" data-v="bass" aria-pressed="false" data-nav>Bass</button><button type="button" data-v="rhythm" aria-pressed="false" data-nav>Rhythm</button><button type="button" data-v="guitarcoop" aria-pressed="false" data-nav>Co-op</button>
+            </div>
+            <p class="alabel">Difficulty</p>
+            <div class="seg" id="advDiff">
+              <button type="button" data-v="" aria-pressed="true" data-nav>Any</button><button type="button" data-v="expert" aria-pressed="false" data-nav>Expert</button><button type="button" data-v="hard" aria-pressed="false" data-nav>Hard</button><button type="button" data-v="medium" aria-pressed="false" data-nav>Medium</button><button type="button" data-v="easy" aria-pressed="false" data-nav>Easy</button>
+            </div>
+            <div class="nrow"><span>Length <small>minutes</small></span>
+              <input type="number" data-q="minLength" placeholder="Min" min="0" step="0.5" aria-label="Length minimum" data-nav>
+              <input type="number" data-q="maxLength" placeholder="Max" min="0" step="0.5" aria-label="Length maximum" data-nav></div>
+            <div class="nrow"><span>Difficulty <small>0 to 6</small></span>
+              <input type="number" data-q="minIntensity" placeholder="Min" min="0" step="1" aria-label="Difficulty minimum" data-nav>
+              <input type="number" data-q="maxIntensity" placeholder="Max" min="0" step="1" aria-label="Difficulty maximum" data-nav></div>
+            <div class="nrow"><span>Average notes/sec</span>
+              <input type="number" data-q="minAverageNPS" placeholder="Min" min="0" step="0.5" aria-label="Average notes/sec minimum" data-nav>
+              <input type="number" data-q="maxAverageNPS" placeholder="Max" min="0" step="0.5" aria-label="Average notes/sec maximum" data-nav></div>
+            <div class="nrow"><span>Peak notes/sec</span>
+              <input type="number" data-q="minMaxNPS" placeholder="Min" min="0" step="1" aria-label="Peak notes/sec minimum" data-nav>
+              <input type="number" data-q="maxMaxNPS" placeholder="Max" min="0" step="1" aria-label="Peak notes/sec maximum" data-nav></div>
+            <p class="alabel">Sort results</p>
+            <div class="seg" id="advSort">
+              <button type="button" data-v="" aria-pressed="true" data-nav>Best match</button><button type="button" data-v="modifiedTime" aria-pressed="false" data-nav>Newest</button><button type="button" data-v="name" aria-pressed="false" data-nav>Name</button><button type="button" data-v="artist" aria-pressed="false" data-nav>Artist</button><button type="button" data-v="length" aria-pressed="false" data-nav>Longest</button>
+            </div>
+          </section>
+          <section class="acol">
+            <p class="alabel">Chart has <span class="hint">press to cycle: any · yes · no</span></p>
+            <div class="tris">
+            <button type="button" class="tri" data-q="hasSoloSections" data-v="" data-nav><i></i>Solo sections</button>
+            <button type="button" class="tri" data-q="hasForcedNotes" data-v="" data-nav><i></i>Forced notes</button>
+            <button type="button" class="tri" data-q="hasTapNotes" data-v="" data-nav><i></i>Tap notes</button>
+            <button type="button" class="tri" data-q="hasOpenNotes" data-v="" data-nav><i></i>Open notes</button>
+            <button type="button" class="tri" data-q="hasLyrics" data-v="" data-nav><i></i>Lyrics</button>
+            <button type="button" class="tri" data-q="hasVideoBackground" data-v="" data-nav><i></i>Video background</button>
+            <button type="button" class="tri" data-q="hasIssues" data-v="" data-nav><i></i>Chart issues</button>
+            <button type="button" class="tri" data-q="modchart" data-v="" data-nav><i></i>Modchart</button>
+            </div>
+          </section>
+        </div>
+        <footer class="afoot">
+          <button type="button" class="ghost" id="advReset" data-nav>Reset</button>
+          <button type="button" class="ghost" id="advClose" data-nav>Close</button>
+          <button type="submit" class="go" id="advGo" data-nav>Search</button>
+        </footer>
+        <footer class="legend" data-legend="adv"></footer>
+      </form>
+    </div>
+
+        <!-- Picker: the sort list and the section list (hold yellow / hold orange) -->
+    <div class="picker" id="picker" hidden>
+      <div class="pbox" role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+        <h3 id="pickerTitle"></h3>
+        <div class="plist" id="pickerList" role="listbox"></div>
+        <p class="note" id="pickerNote"></p>
+      </div>
+    </div>
+
+    <!-- Song setup, Clone Hero style: pick a song, then instrument, difficulty and modifiers, then Ready -->
+    <div class="menu setupm" id="mSetup" hidden>
+      <div class="tint" id="setupTint" aria-hidden="true"></div>
+      <!-- The song's art and title, then your run (each setting changed in place with ◀ ▶). -->
+      <div class="srow">
+      <div class="scover">
+        <div class="sbigart" id="sBigArt"><span id="sBigArtText"></span></div>
+        <header class="stitle">
+          <h2 id="sTitle"></h2>
+          <p id="sArtist"></p>
+        </header>
+      </div>
+      <div class="scard">
+        <div class="shead">
+          <span class="sart" id="sArt"></span>
+          <span class="sinfo"><b id="sPlayer">Player 1</b><span id="sPart"></span><small id="sMods"></small></span>
+        </div>
+        <p class="sbest" id="sBest"></p>
+        <p class="slabel" id="sListTitle"></p>
+        <div class="slist" id="sList" role="listbox"></div>
+        <p class="note" id="sNote"></p>
+      </div>
+      </div>
+      <footer class="legend" data-legend="simple"></footer>
+    </div>
+
+    <!-- Settings -->
+    <div class="menu settings" id="mSettings" hidden>
+      <header class="sbar">
+        <button type="button" class="back" data-nav data-back aria-label="Back">‹</button>
+        <p class="minilogo">Rock<span> Hard</span></p>
+        <h2>Settings</h2>
+      </header>
+      <div class="setcols">
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" class="tab" data-tab="gameplay" data-nav>Gameplay</button>
+          <button type="button" role="tab" class="tab" data-tab="customize" data-nav>Customize</button>
+          <button type="button" role="tab" class="tab" data-tab="audio" data-nav>Audio</button>
+          <button type="button" role="tab" class="tab" data-tab="calibration" data-nav>Calibration</button>
+          <button type="button" role="tab" class="tab" data-tab="controls" data-nav>Controls</button>
+        </div>
+        <div class="panes">
+          <section class="pane" data-pane="gameplay">
+            <label class="set"><span>Note speed <output id="noteSpeedOut"></output></span>
+              <input type="range" id="noteSpeed" min="0.6" max="2.4" step="0.1" data-nav></label>
+            <label class="set check"><span>Show lyrics <small>For songs that have them, shown at the top as the song plays</small></span>
+              <input type="checkbox" id="lyricsOn" data-nav></label>
+            <label class="set check"><span>Lefty flip <small>Mirror the highway, orange on the left</small></span>
+              <input type="checkbox" id="lefty" data-nav></label>
+            <label class="set"><span>Touch controls <small>Tap the frets on a phone or tablet. Notes are hit by tapping (All taps), so touch scores are kept apart.</small></span>
+              <select id="touchControls" data-nav>
+                <option value="auto">Auto (on for touch screens)</option>
+                <option value="on">On</option>
+                <option value="off">Off</option>
+              </select></label>
+            <label class="set"><span>Graphics <small id="gpuNote"></small></span>
+              <select id="graphics" data-nav>
+                <option value="auto">Auto (recommended)</option>
+                <option value="high">High</option>
+                <option value="low">Low</option>
+              </select></label>
+            <label class="set check"><span>Show FPS <small>Frame rate while playing</small></span>
+              <input type="checkbox" id="showFps" data-nav></label>
+          </section>
+          <section class="pane" data-pane="customize" hidden>
+            <label class="set"><span>Menu theme <small>Random picks a new one each time the game opens</small></span>
+              <select id="menuTheme" data-nav></select></label>
+            <label class="set"><span>Gameplay theme <small>The highway and what's behind it. Random picks a new one each song.</small></span>
+              <select id="gameTheme" data-nav></select></label>
+            <div class="set wide"><div class="tprev" id="themePreview" aria-hidden="true"></div></div>
+            <label class="set"><span>Note colours <small>The frets, notes and holds</small></span>
+              <select id="colorProfile" data-nav></select></label>
+            <div class="set" id="customColorsRow"><span>Your colours <small>Green, red, yellow, blue, orange</small></span>
+              <div class="swatches" id="swatches"></div></div>
+            <label class="set"><span>Highway length <small>How far ahead you can see. Notes move at the same speed.</small></span>
+              <select id="highwayLength" data-nav>
+                <option value="short">Short</option>
+                <option value="normal">Normal</option>
+                <option value="long">Long</option>
+                <option value="xlong">Extra long</option>
+              </select></label>
+            <label class="set check"><span>Video backgrounds <small>Plays a song's background video (or picture) behind the highway when it has one. Songs downloaded from Chorus then keep their video, so they're bigger. Songs you already downloaded need downloading again for theirs.</small></span>
+              <input type="checkbox" id="videoBg" data-nav></label>
+            <div class="set"><span>Your own background <small id="bgNote">A picture or video behind the highway, for songs without one of their own. Kept on this computer.</small></span>
+              <div class="row"><label class="chip" for="bgFile" tabindex="0" data-nav>Choose a picture or video<input id="bgFile" type="file" accept="image/*,video/*" hidden></label>
+                <button type="button" class="chip" id="bgClear" data-nav hidden>Remove</button></div></div>
+            <label class="set"><span>Background brightness <output id="backgroundBrightnessOut"></output></span>
+              <input type="range" id="backgroundBrightness" min="0.2" max="1" step="0.05" data-nav></label>
+            <label class="set check"><span>Show hit window <small id="hitWindowNote">Shades where notes can still be hit, like Clone Hero</small></span>
+              <input type="checkbox" id="showHitWindow" data-nav></label>
+            <label class="set check"><span>Break countdown <small>During long stretches without notes, the seconds until the next one</small></span>
+              <input type="checkbox" id="breakCountdown" data-nav></label>
+            <label class="set check"><span>Full-combo mark <small>A gold FC on the score while you haven't missed a note</small></span>
+              <input type="checkbox" id="showFc" data-nav></label>
+            <label class="set check"><span>Personal best tracker <small>Under the score: how far ahead of or behind your best run you are</small></span>
+              <input type="checkbox" id="showPb" data-nav></label>
+          </section>
+          <section class="pane" data-pane="audio" hidden>
+            <label class="set"><span>Master volume <output id="volMasterOut"></output></span>
+              <input type="range" id="volMaster" min="0" max="1" step="0.05" data-nav></label>
+            <label class="set"><span>Song volume <output id="volSongOut"></output></span>
+              <input type="range" id="volSong" min="0" max="1" step="0.05" data-nav></label>
+            <label class="set"><span>Sound effects <output id="volSfxOut"></output></span>
+              <input type="range" id="volSfx" min="0" max="1" step="0.05" data-nav></label>
+            <label class="set check"><span>Miss and overstrum sounds</span>
+              <input type="checkbox" id="missSounds" data-nav></label>
+          </section>
+          <section class="pane" data-pane="calibration" hidden>
+            <p class="help">If notes feel late or early against the music, change the audio offset. Positive values suit players who hit late. Or run the test: press any fret, strum or Space on each click.</p>
+            <div class="set">
+              <span>Audio offset</span>
+              <div class="stepper">
+                <button type="button" class="chip" data-step="-5" data-nav>−</button>
+                <output id="offsetOut"></output>
+                <button type="button" class="chip" data-step="5" data-nav>+</button>
+              </div>
+            </div>
+            <div class="calib">
+              <button type="button" class="go" id="calibrate" data-nav>Start calibration test</button>
+              <div class="beats" id="calBeats"></div>
+              <p class="note" id="calNote"></p>
+            </div>
+          </section>
+          <section class="pane" data-pane="controls" hidden>
+            <p class="help">Pick a box, then press the key or controller button to use. <kbd>Backspace</kbd> clears a box, <kbd>Esc</kbd> cancels.</p>
+            <table class="binds">
+              <thead><tr><th>Action</th><th>Key</th><th>Key 2</th><th>Controller</th></tr></thead>
+              <tbody id="bindRows"></tbody>
+            </table>
+            <p class="help">Controller axes: pick one, then move the whammy bar or tilt the guitar up. <kbd>Backspace</kbd> turns one off.</p>
+            <table class="binds">
+              <tbody id="axisRows"></tbody>
+            </table>
+            <button type="button" class="chip" id="resetControls" data-nav>Reset controls</button>
+          </section>
+        </div>
+      </div>
+      <footer class="legend" data-legend="settings"></footer>
+    </div>
+
+    <!-- Pause -->
+    <div class="menu pause" id="mPause" hidden>
+      <div class="box">
+        <h2>Paused</h2>
+        <p class="sub" id="pauseSong"></p>
+        <p class="sub section" id="pauseSection" hidden></p>
+        <button type="button" class="item" id="resume" data-nav>Resume</button>
+        <button type="button" class="item" id="restart" data-nav>Restart</button>
+        <button type="button" class="item" data-nav data-go="settings">Settings</button>
+        <button type="button" class="item" id="quit" data-nav>Quit to songs</button>
+      </div>
+      <footer class="legend" data-legend="pause"></footer>
+    </div>
+
+    <!-- Results -->
+    <div class="menu results" id="mResults" hidden>
+      <div class="box">
+        <p class="sub" id="rPart"></p>
+        <h2 id="rTitle"></h2>
+        <p class="artist" id="rArtist"></p>
+        <div class="stars big" id="rStars"></div>
+        <p class="rscore" id="rScore"></p>
+        <p class="badges" id="rBadges"></p>
+        <dl class="stats" id="rStats"></dl>
+        <div class="actions">
+          <button type="button" class="go" id="rContinue" data-nav>Continue</button>
+          <button type="button" class="ghost" id="rRetry" data-nav>Play again</button>
+        </div>
+      </div>
+      <footer class="legend" data-legend="simple"></footer>
+    </div>
+
+    <!-- Credits -->
+    <div class="menu credits" id="mCredits" hidden>
+      <header class="sbar">
+        <button type="button" class="back" data-nav data-back aria-label="Back">‹</button>
+        <p class="minilogo">Rock<span> Hard</span></p>
+        <h2>Credits</h2>
+      </header>
+      <div class="text">
+        <p><b>Vibe Slopped By Dick Johnson</b></p>
+        <p>Gameplay engine: <a href="https://github.com/YARC-Official/YARG.Core" target="_blank" rel="noopener">YARG.Core</a>, compiled to WebAssembly. It reads the charts and does hit detection, scoring and star power. Note, fret and effect art and the sound effects come from <a href="https://github.com/YARC-Official/YARG" target="_blank" rel="noopener">YARG</a>. Both are by YARC and licensed under the LGPL 3.0; we use YARG.Core commit 2f3900cf with <a href="source/0001-logger-without-threads.patch" target="_blank" rel="noopener">one small change</a>. YARG.Core includes Moonscraper's chart reader (BSD 3-Clause).</p>
+        <p>Song search and downloads: <a href="https://www.enchor.us" target="_blank" rel="noopener">Chorus</a> (Chorus Encore), the chart search engine behind <a href="https://github.com/Geomitron/Bridge" target="_blank" rel="noopener">Bridge</a>. Charts belong to their charters.</p>
+        <p>Festival tab: Fortnite Festival's pad charts converted for Rock Band by <a href="https://github.com/FEStoRB/FNFestivalPadtoRB" target="_blank" rel="noopener">FEStoRB</a>, downloaded straight from their GitHub; song details from <a href="https://github.com/FEStoRB/FestivalSongData" target="_blank" rel="noopener">FestivalSongData</a>. Rock Band audio the browser can't play itself is decoded with <a href="https://github.com/eshaz/wasm-audio-decoders" target="_blank" rel="noopener">wasm-audio-decoders</a> (MIT, with libvorbis, BSD 3-Clause) and <a href="https://github.com/eshaz/codec-parser" target="_blank" rel="noopener">codec-parser</a> (LGPL 3.0).</p>
+        <p>3D: <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT).</p>
+        <p>Full license texts: <a href="licenses.txt" target="_blank" rel="noopener">licenses.txt</a>. This game is not made by or affiliated with YARC.</p>
+      </div>
+      <footer class="legend" data-legend="simple"></footer>
+    </div>
+
+    <!-- Loading a song: covers everything and takes no input until the song plays (ui.js whileLoading). -->
+    <div class="songload" id="songLoad" hidden aria-live="polite">
+      <div class="slcard">
+        <div class="slart" id="slArt"><span id="slArtText"></span></div>
+        <div class="slinfo">
+          <p class="slkicker">Loading</p>
+          <p class="sltitle" id="slTitle"></p>
+          <p class="slartist" id="slArtist"></p>
+          <p class="slsub" id="slSub"></p>
+          <div class="slbar"><i></i></div>
+          <p class="slstep" id="slStep"></p>
+        </div>
+      </div>
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+  </section>
+</main>
+</body>
+</html>

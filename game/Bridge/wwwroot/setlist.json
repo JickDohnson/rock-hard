@@ -1,0 +1,1265 @@
+{
+ "name": "Main setlist",
+ "songs": [
+  {
+   "md5": "8284631a3a2156ca5ceefe1d8b767d1f",
+   "novideo": false,
+   "size": 18599594,
+   "title": "Kryptonite",
+   "artist": "3 Doors Down",
+   "charter": "Harmonix",
+   "album": "The Better Life",
+   "year": "2000",
+   "genre": "Rock",
+   "lengthMs": 243008,
+   "previewMs": 61758,
+   "albumArtMd5": "df33b4fefd24f750f4883ed187bc3436",
+   "diffs": {
+    "guitar": 2,
+    "bass": 0,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "d80e3497064341e3eecb120624bf9984",
+   "novideo": false,
+   "size": 15802015,
+   "title": "The Kill",
+   "artist": "30 Seconds to Mars",
+   "charter": "Harmonix",
+   "album": "A Beautiful Lie",
+   "year": "2005",
+   "genre": "Emo",
+   "lengthMs": 247385,
+   "previewMs": 35500,
+   "albumArtMd5": "e9fdeff32977a363f07631fac5790417",
+   "diffs": {
+    "guitar": 1,
+    "bass": 0,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "cb20d811eae23fdcd84d59e2b2edc25b",
+   "novideo": false,
+   "size": 14482298,
+   "title": "Highway to Hell (Live)",
+   "artist": "AC/DC",
+   "charter": "Harmonix",
+   "album": "Live",
+   "year": "1992",
+   "genre": "Classic Rock",
+   "lengthMs": 267222,
+   "previewMs": 82326,
+   "albumArtMd5": "77e612e02ca1d912475c9caad39c2fad",
+   "diffs": {
+    "guitar": 4,
+    "bass": 0,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "bd47646992d480bb61f6a8e67d5b94fe",
+   "novideo": false,
+   "size": 12331797,
+   "title": "T.N.T. (Live)",
+   "artist": "AC/DC",
+   "charter": "Harmonix",
+   "album": "Live",
+   "year": "1992",
+   "genre": "Classic Rock",
+   "lengthMs": 204800,
+   "previewMs": 54100,
+   "albumArtMd5": "77e612e02ca1d912475c9caad39c2fad",
+   "diffs": {
+    "guitar": 3,
+    "bass": 1,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "ce0e28c3e640d759e4f4d3f91802db5c",
+   "novideo": false,
+   "size": 17895679,
+   "title": "Dream On (Live)",
+   "artist": "Aerosmith",
+   "charter": "Harmonix",
+   "album": "Live from the Vault",
+   "year": "1973",
+   "genre": "Rock",
+   "lengthMs": 297669,
+   "previewMs": 138496,
+   "albumArtMd5": "a5c5de39f41c8dc36061e9ffa8141d6b",
+   "diffs": {
+    "guitar": 2,
+    "bass": 1,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "46435d347af08813495b658334808e97",
+   "novideo": false,
+   "size": 7911709,
+   "title": "Arabella",
+   "artist": "Arctic Monkeys",
+   "charter": "Harmonix",
+   "album": "AM",
+   "year": "2013",
+   "genre": "Rock",
+   "lengthMs": 211974,
+   "previewMs": 69147,
+   "albumArtMd5": "b89e88c338870435f61b468b73aab0c3",
+   "diffs": {
+    "guitar": 1,
+    "bass": 5,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "fe5608028d860fca92efc2e16f6bbef7",
+   "novideo": false,
+   "size": 22017207,
+   "title": "Bat Country",
+   "artist": "Avenged Sevenfold",
+   "charter": "Harmonix",
+   "album": "City of Evil",
+   "year": "2005",
+   "genre": "Metal",
+   "lengthMs": 317500,
+   "previewMs": 39398,
+   "albumArtMd5": "f68e88c7d48c9a25ea5e135c6a080ff5",
+   "diffs": {
+    "guitar": 6,
+    "bass": 4,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "da51f6deeb17174b71cd04e07f325136",
+   "novideo": false,
+   "size": 23880747,
+   "title": "Nightmare",
+   "artist": "Avenged Sevenfold",
+   "charter": "Harmonix",
+   "album": "Nightmare",
+   "year": "2010",
+   "genre": "Metal",
+   "lengthMs": 379545,
+   "previewMs": 93443,
+   "albumArtMd5": "49c56fdac1e9a9783198ef374da7ef37",
+   "diffs": {
+    "guitar": 5,
+    "bass": 5,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "dd043df45b6d3962af6265f5ae5474e4",
+   "novideo": false,
+   "size": 22441265,
+   "title": "Seize the Day",
+   "artist": "Avenged Sevenfold",
+   "charter": "Harmonix",
+   "album": "City of Evil",
+   "year": "2005",
+   "genre": "Metal",
+   "lengthMs": 338500,
+   "previewMs": 87121,
+   "albumArtMd5": "f68e88c7d48c9a25ea5e135c6a080ff5",
+   "diffs": {
+    "guitar": 6,
+    "bass": 2,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "fd9a4125d3f0d7fb50b4ecc4de825ed9",
+   "novideo": false,
+   "size": 23739980,
+   "title": "So Far Away",
+   "artist": "Avenged Sevenfold",
+   "charter": "Harmonix",
+   "album": "Nightmare",
+   "year": "2010",
+   "genre": "Metal",
+   "lengthMs": 330875,
+   "previewMs": 34538,
+   "albumArtMd5": "49c56fdac1e9a9783198ef374da7ef37",
+   "diffs": {
+    "guitar": 2,
+    "bass": 2,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "538bd423330a30eaea4a9b8afc2aa52e",
+   "novideo": false,
+   "size": 16693094,
+   "title": "Welcome to the Family",
+   "artist": "Avenged Sevenfold",
+   "charter": "Harmonix",
+   "album": "Nightmare",
+   "year": "2010",
+   "genre": "Metal",
+   "lengthMs": 247578,
+   "previewMs": 47052,
+   "albumArtMd5": "49c56fdac1e9a9783198ef374da7ef37",
+   "diffs": {
+    "guitar": 5,
+    "bass": 5,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "6b2ba72c588554868b1460b5f9352a2d",
+   "novideo": false,
+   "size": 19313410,
+   "title": "Livin' on a Prayer",
+   "artist": "Bon Jovi",
+   "charter": "Harmonix",
+   "album": "Slippery When Wet",
+   "year": "1986",
+   "genre": "Rock",
+   "lengthMs": 263750,
+   "previewMs": 82300,
+   "albumArtMd5": "0762c144a7e4289f82481071b58ad203",
+   "diffs": {
+    "guitar": 3,
+    "bass": 4,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "8591c0bf7fd8ba59020cc219d4d7e2be",
+   "novideo": false,
+   "size": 12374412,
+   "title": "The Diary of Jane",
+   "artist": "Breaking Benjamin",
+   "charter": "Harmonix",
+   "album": "Phobia",
+   "year": "2006",
+   "genre": "Nu Metal",
+   "lengthMs": 204125,
+   "previewMs": 60000,
+   "albumArtMd5": "c422f2db0db20bf634d1c54ccee6a8c7",
+   "diffs": {
+    "guitar": 2,
+    "bass": 4,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "e63560a9ad902dd445d5e3cc4da31467",
+   "novideo": false,
+   "size": 12206296,
+   "title": "Send the Pain Below",
+   "artist": "Chevelle",
+   "charter": "Harmonix",
+   "album": "Wonder What's Next",
+   "year": "2002",
+   "genre": "Rock",
+   "lengthMs": 255652,
+   "previewMs": 75978,
+   "albumArtMd5": "3ccc0027dfef661e20e9d1d5aa2efad4",
+   "diffs": {
+    "guitar": 3,
+    "bass": 2,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "e6862121f1d08913229c39bf9857c73e",
+   "novideo": false,
+   "size": 15074360,
+   "title": "The Red",
+   "artist": "Chevelle",
+   "charter": "Harmonix",
+   "album": "Wonder What's Next",
+   "year": "2002",
+   "genre": "Rock",
+   "lengthMs": 238253,
+   "previewMs": 35136,
+   "albumArtMd5": "3ccc0027dfef661e20e9d1d5aa2efad4",
+   "diffs": {
+    "guitar": 2,
+    "bass": 2,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "4cfedca667c5bcebb65f8e56411ce64f",
+   "novideo": false,
+   "size": 13017416,
+   "title": "Tubthumping",
+   "artist": "Chumbawamba",
+   "charter": "Harmonix",
+   "album": "Tubthumper",
+   "year": "1997",
+   "genre": "Pop Rock",
+   "lengthMs": 218124,
+   "previewMs": 12719,
+   "albumArtMd5": "b3fe17cd9aa9ec495ff64661a6fc93ce",
+   "diffs": {
+    "guitar": 1,
+    "bass": 0,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "80d6b70ffea1dff47e9b81af02bd5b4c",
+   "novideo": false,
+   "size": 6231530,
+   "title": "Fortunate Son (Original Version)",
+   "artist": "Creedence Clearwater Revival",
+   "charter": "Harmonix",
+   "album": "Willy and the Poor Boys",
+   "year": "1969",
+   "genre": "Southern Rock",
+   "lengthMs": 139370,
+   "previewMs": 21176,
+   "albumArtMd5": "59db33476f01d799e8ee4ff206173cbf",
+   "diffs": {
+    "guitar": 3,
+    "bass": 2,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "839bcea101eb15d8006b11abec8593d7",
+   "novideo": false,
+   "size": 18224544,
+   "title": "Down with the Sickness",
+   "artist": "Disturbed",
+   "charter": "Harmonix",
+   "album": "The Sickness",
+   "year": "2000",
+   "genre": "Nu Metal",
+   "lengthMs": 282666,
+   "previewMs": 90000,
+   "albumArtMd5": "edf023046d949cafcb23a7ba8e7346c8",
+   "diffs": {
+    "guitar": 4,
+    "bass": 4,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "126a60885093bc90eb7084a56edde111",
+   "novideo": false,
+   "size": 15118818,
+   "title": "The Game",
+   "artist": "Disturbed",
+   "charter": "Harmonix",
+   "album": "The Sickness",
+   "year": "2000",
+   "genre": "Nu Metal",
+   "lengthMs": 224730,
+   "previewMs": 76500,
+   "albumArtMd5": "edf023046d949cafcb23a7ba8e7346c8",
+   "diffs": {
+    "guitar": 4,
+    "bass": 3,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "5d507f0a02821ac2e5569c4697c452c7",
+   "novideo": false,
+   "size": 9345981,
+   "title": "Through The Fire & Flames",
+   "artist": "Dragonforce",
+   "charter": "<color=orange>Neversoft</color>",
+   "album": "Inhuman Rampage",
+   "year": "2006",
+   "genre": "Power Metal/Speed Metal",
+   "lengthMs": 442363,
+   "previewMs": -1,
+   "albumArtMd5": "88ec7c42c7a9914e6e7f505d2a95352a",
+   "diffs": {
+    "guitar": -1,
+    "bass": -1,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "7b6f2c56c472b321ad3a4d9cfa0aa48d",
+   "novideo": false,
+   "size": 5983919,
+   "title": "Hotel California",
+   "artist": "Eagles",
+   "charter": "Bman22",
+   "album": "Hotel California",
+   "year": "1976",
+   "genre": "Rock",
+   "lengthMs": 394306,
+   "previewMs": 0,
+   "albumArtMd5": "ef02459f8e72f33acef71617a97d3999",
+   "diffs": {
+    "guitar": 3,
+    "bass": 0,
+    "rhythm": 0,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "98bb37dd2e2c1954cb1c46a3e1671cd6",
+   "novideo": false,
+   "size": 15923645,
+   "title": "Everlong",
+   "artist": "Foo Fighters",
+   "charter": "Harmonix",
+   "album": "The Colour and the Shape",
+   "year": "1997",
+   "genre": "Alternative",
+   "lengthMs": 261930,
+   "previewMs": 101000,
+   "albumArtMd5": "76b462e2329bf32d576fe3e2a79916be",
+   "diffs": {
+    "guitar": 4,
+    "bass": 4,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "016a24b60fed1163da51397042b8379c",
+   "novideo": false,
+   "size": 18093834,
+   "title": "The Pretender",
+   "artist": "Foo Fighters",
+   "charter": "Harmonix",
+   "album": "Echoes, Silence, Patience & Grace",
+   "year": "2007",
+   "genre": "Alternative",
+   "lengthMs": 271213,
+   "previewMs": 84381,
+   "albumArtMd5": "42a888d907095f9098913003fd533ea7",
+   "diffs": {
+    "guitar": 4,
+    "bass": 3,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "169b8dc8d6e2ac2bf1d91f0b47e1ba8d",
+   "novideo": false,
+   "size": 2631453,
+   "title": "Feel Good Inc.",
+   "artist": "Gorillaz",
+   "charter": "golacotiel, Harmonix, Neversoft",
+   "album": "Demon Days",
+   "year": "2005",
+   "genre": "Alternative",
+   "lengthMs": 222141,
+   "previewMs": 77740,
+   "albumArtMd5": "646760851489f06c923cdad047e82909",
+   "diffs": {
+    "guitar": 2,
+    "bass": 1,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "fbeaa9622861751e529df43f14d7d599",
+   "novideo": false,
+   "size": 22473405,
+   "title": "Simple Man",
+   "artist": "Lynyrd Skynyrd",
+   "charter": "Harmonix",
+   "album": "(pronounced 'leh-'nérd 'skin-'nérd)",
+   "year": "1973",
+   "genre": "Southern Rock",
+   "lengthMs": 389020,
+   "previewMs": 103839,
+   "albumArtMd5": "2a5b90e9f581fea75fff56daf4313a2b",
+   "diffs": {
+    "guitar": 1,
+    "bass": 1,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "1c670499c68fc091e32bfcb6f0bc661a",
+   "novideo": false,
+   "size": 21779637,
+   "title": "Enter Sandman",
+   "artist": "Metallica",
+   "charter": "Harmonix",
+   "album": "Metallica",
+   "year": "1991",
+   "genre": "Metal",
+   "lengthMs": 335000,
+   "previewMs": 89250,
+   "albumArtMd5": "4f8751d6dc41e3dd04bf4097d077873c",
+   "diffs": {
+    "guitar": 5,
+    "bass": 5,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "62f2af5b0d1885c3651529db5419819e",
+   "novideo": false,
+   "size": 13522345,
+   "title": "Heart-Shaped Box",
+   "artist": "Nirvana",
+   "charter": "Harmonix",
+   "album": "In Utero",
+   "year": "1993",
+   "genre": "Grunge",
+   "lengthMs": 283349,
+   "previewMs": 44239,
+   "albumArtMd5": "d1f61058614dbd37e324b9e5d182baf7",
+   "diffs": {
+    "guitar": 2,
+    "bass": 3,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "a41e4a536f24bf486d6e2a828b21e7d1",
+   "novideo": false,
+   "size": 16000282,
+   "title": "Crazy Train",
+   "artist": "Ozzy Osbourne",
+   "charter": "Harmonix",
+   "album": "Blizzard of Ozz",
+   "year": "1980",
+   "genre": "Metal",
+   "lengthMs": 284323,
+   "previewMs": 77000,
+   "albumArtMd5": "306693b5fa6944e25c628ba1e27ccb08",
+   "diffs": {
+    "guitar": 6,
+    "bass": 6,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "1892acece43c2f9d651442bd6464d033",
+   "novideo": false,
+   "size": 13533276,
+   "title": "Mama, I'm Coming Home",
+   "artist": "Ozzy Osbourne",
+   "charter": "Harmonix",
+   "album": "No More Tears",
+   "year": "1991",
+   "genre": "Metal",
+   "lengthMs": 253736,
+   "previewMs": 123769,
+   "albumArtMd5": "feb4a9275c198ac7a39b40b3b9c36dca",
+   "diffs": {
+    "guitar": 2,
+    "bass": 3,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "13817ad4c2153b22c5d95b47e6577b39",
+   "novideo": false,
+   "size": 25874730,
+   "title": "No More Tears",
+   "artist": "Ozzy Osbourne",
+   "charter": "Harmonix",
+   "album": "No More Tears",
+   "year": "1991",
+   "genre": "Metal",
+   "lengthMs": 440097,
+   "previewMs": 104861,
+   "albumArtMd5": "feb4a9275c198ac7a39b40b3b9c36dca",
+   "diffs": {
+    "guitar": 5,
+    "bass": 3,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "f97ac4768e834ca880f5c8db4301588f",
+   "novideo": false,
+   "size": 17895184,
+   "title": "Walk",
+   "artist": "Pantera",
+   "charter": "Harmonix",
+   "album": "Vulgar Display of Power",
+   "year": "1992",
+   "genre": "Metal",
+   "lengthMs": 322500,
+   "previewMs": 63782,
+   "albumArtMd5": "2e2297488d36209a78cd21d4cf1fb4ff",
+   "diffs": {
+    "guitar": 5,
+    "bass": 5,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "9938bd338b2cbe2615692ac99bef4764",
+   "novideo": false,
+   "size": 15573528,
+   "title": "Killing in the Name",
+   "artist": "Rage Against the Machine",
+   "charter": "Harmonix",
+   "album": "Rage Against the Machine",
+   "year": "1992",
+   "genre": "Alternative",
+   "lengthMs": 317155,
+   "previewMs": 69392,
+   "albumArtMd5": "86e1c39d773ebb985b1ddf0d2616854a",
+   "diffs": {
+    "guitar": 3,
+    "bass": 3,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "a3db016c0ce9180fe92275cd1d338aff",
+   "novideo": false,
+   "size": 11632857,
+   "title": "Testify",
+   "artist": "Rage Against the Machine",
+   "charter": "Harmonix",
+   "album": "The Battle of Los Angeles",
+   "year": "1999",
+   "genre": "Alternative",
+   "lengthMs": 214081,
+   "previewMs": 75000,
+   "albumArtMd5": "65340b6523bc4fdf29e82eaaa672f93f",
+   "diffs": {
+    "guitar": 5,
+    "bass": 4,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "9201088158c107853d52e3483fca4838",
+   "novideo": false,
+   "size": 22617197,
+   "title": "Californication",
+   "artist": "Red Hot Chili Peppers",
+   "charter": "Harmonix",
+   "album": "Californication",
+   "year": "1999",
+   "genre": "Alternative",
+   "lengthMs": 324075,
+   "previewMs": 174428,
+   "albumArtMd5": "b1b6b8aac428da50a286d5d6fc2a531d",
+   "diffs": {
+    "guitar": 2,
+    "bass": 2,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "a6a149d9a64f1d4cedd41666866a962f",
+   "novideo": false,
+   "size": 14703089,
+   "title": "Under the Bridge",
+   "artist": "Red Hot Chili Peppers",
+   "charter": "Harmonix",
+   "album": "Blood Sugar Sex Magik",
+   "year": "1991",
+   "genre": "Alternative",
+   "lengthMs": 273625,
+   "previewMs": 34800,
+   "albumArtMd5": "bc030ca613c599291f531567abaf124d",
+   "diffs": {
+    "guitar": 1,
+    "bass": 1,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "874d6ca0b9bd171e032b0707a3b7f38f",
+   "novideo": false,
+   "size": 11390429,
+   "title": "Tom Sawyer (Original Version)",
+   "artist": "Rush",
+   "charter": "Harmonix",
+   "album": "Moving Pictures",
+   "year": "1981",
+   "genre": "Progressive",
+   "lengthMs": 292820,
+   "previewMs": 9900,
+   "albumArtMd5": "bfd24b194830de6c5316c5e9bda0b621",
+   "diffs": {
+    "guitar": 3,
+    "bass": 2,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "bf933208d59d90193a61282286ff8889",
+   "novideo": false,
+   "size": 15523149,
+   "title": "Empty Walls",
+   "artist": "Serj Tankian",
+   "charter": "Harmonix",
+   "album": "Elect the Dead",
+   "year": "2007",
+   "genre": "Rock",
+   "lengthMs": 230750,
+   "previewMs": 62995,
+   "albumArtMd5": "cf2b2eacdec14e99835c989e149b62ec",
+   "diffs": {
+    "guitar": 4,
+    "bass": 3,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "3d80f34e30b4341d09bd9abbb9e50bb1",
+   "novideo": false,
+   "size": 14967272,
+   "title": "Second Chance",
+   "artist": "Shinedown",
+   "charter": "Harmonix",
+   "album": "The Sound of Madness",
+   "year": "2008",
+   "genre": "Nu-Metal",
+   "lengthMs": 223800,
+   "previewMs": 55199,
+   "albumArtMd5": "b3ed513c74c8deb488d6d44953ce95f2",
+   "diffs": {
+    "guitar": 2,
+    "bass": 2,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "0d6018865c581dbc02d54d874be0180d",
+   "novideo": false,
+   "size": 10936992,
+   "title": "Raining Blood",
+   "artist": "Slayer",
+   "charter": "Harmonix",
+   "album": "Reign in Blood",
+   "year": "1986",
+   "genre": "Metal",
+   "lengthMs": 219407,
+   "previewMs": 166088,
+   "albumArtMd5": "752a6c02e0b77ae41986c9d71038289c",
+   "diffs": {
+    "guitar": 6,
+    "bass": 4,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "d43a41067a18b34c762deab8a48ff94b",
+   "novideo": false,
+   "size": 19419960,
+   "title": "Before I Forget",
+   "artist": "Slipknot",
+   "charter": "Harmonix",
+   "album": "Vol. 3: (The Subliminal Verses)",
+   "year": "2004",
+   "genre": "Metal",
+   "lengthMs": 265395,
+   "previewMs": 72454,
+   "albumArtMd5": "71d206514c11241c0975f616f1538285",
+   "diffs": {
+    "guitar": 6,
+    "bass": 5,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "07d7b0952fb043b7c624d5e1144bcdcd",
+   "novideo": false,
+   "size": 17938689,
+   "title": "Duality",
+   "artist": "Slipknot",
+   "charter": "Harmonix",
+   "album": "Vol. 3: (The Subliminal Verses)",
+   "year": "2004",
+   "genre": "Nu Metal",
+   "lengthMs": 254862,
+   "previewMs": 83000,
+   "albumArtMd5": "71d206514c11241c0975f616f1538285",
+   "diffs": {
+    "guitar": 4,
+    "bass": 4,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "f3ffe909373cf1ee6c4ef780df7b7db4",
+   "novideo": false,
+   "size": 18317274,
+   "title": "Psychosocial",
+   "artist": "Slipknot",
+   "charter": "Harmonix, BrianTD9192",
+   "album": "All Hope Is Gone",
+   "year": "2008",
+   "genre": "Nu-Metal",
+   "lengthMs": 280568,
+   "previewMs": 58514,
+   "albumArtMd5": "337f8dd4e79b83c2eadf41b9b5889cbd",
+   "diffs": {
+    "guitar": 6,
+    "bass": 4,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "e688cbde77a36ee4854c93bee07d27b8",
+   "novideo": false,
+   "size": 11005026,
+   "title": "Wait and Bleed",
+   "artist": "Slipknot",
+   "charter": "Harmonix",
+   "album": "Slipknot",
+   "year": "1999",
+   "genre": "Nu Metal",
+   "lengthMs": 152195,
+   "previewMs": 53136,
+   "albumArtMd5": "4f08df7887a11758ff20232c9a9954fe",
+   "diffs": {
+    "guitar": 6,
+    "bass": 4,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "947f386d47f647b82679b31e6cf60e4e",
+   "novideo": false,
+   "size": 9169050,
+   "title": "All Star",
+   "artist": "Smash Mouth",
+   "charter": "Harmonix",
+   "album": "Astro Lounge",
+   "year": "1999",
+   "genre": "Pop-Rock",
+   "lengthMs": 203250,
+   "previewMs": 73229,
+   "albumArtMd5": "82240b41c1ac0d48e50394ecdf557f90",
+   "diffs": {
+    "guitar": 1,
+    "bass": 0,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "4f1858f338a0fbbbcd564adbe64a78f6",
+   "novideo": false,
+   "size": 18408450,
+   "title": "Drop It Like It's Hot",
+   "artist": "Snoop Dogg",
+   "charter": "Harmonix",
+   "album": "R&G (Rhythm & Gangsta): The Masterpiece",
+   "year": "2004",
+   "genre": "Urban",
+   "lengthMs": 260862,
+   "previewMs": 18000,
+   "albumArtMd5": "6705a129c738fe512f81d89d74e2019e",
+   "diffs": {
+    "guitar": 4,
+    "bass": 1,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "e1cd0a479465c913bfbdc12f77bef5b7",
+   "novideo": false,
+   "size": 23611000,
+   "title": "Black Hole Sun",
+   "artist": "Soundgarden",
+   "charter": "Harmonix",
+   "album": "Superunknown",
+   "year": "1994",
+   "genre": "Rock",
+   "lengthMs": 332006,
+   "previewMs": 116375,
+   "albumArtMd5": "7b1fbc54a0145cba10eac9b635de4b3d",
+   "diffs": {
+    "guitar": 3,
+    "bass": 3,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "f6a2284a9c27f8fe94a847ac94495724",
+   "novideo": false,
+   "size": 17349912,
+   "title": "It's Been Awhile",
+   "artist": "Staind",
+   "charter": "Harmonix",
+   "album": "Break the Cycle",
+   "year": "2001",
+   "genre": "Nu-Metal",
+   "lengthMs": 266878,
+   "previewMs": 52524,
+   "albumArtMd5": "605ac11703dbc7e24a44e5e0bbf3f507",
+   "diffs": {
+    "guitar": 1,
+    "bass": 1,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "de2001097a64b25dbf0c2632ae77ff34",
+   "novideo": false,
+   "size": 14354728,
+   "title": "So Far Away",
+   "artist": "Staind",
+   "charter": "Harmonix",
+   "album": "14 Shades of Grey",
+   "year": "2003",
+   "genre": "Nu-Metal",
+   "lengthMs": 245965,
+   "previewMs": 52231,
+   "albumArtMd5": "a04857a392cdee4d740057f7fd10e585",
+   "diffs": {
+    "guitar": 2,
+    "bass": 1,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "00426b3390171619d22df801005e8f5e",
+   "novideo": false,
+   "size": 11640413,
+   "title": "Santeria",
+   "artist": "Sublime",
+   "charter": "Harmonix",
+   "album": "Sublime",
+   "year": "1996",
+   "genre": "Alternative",
+   "lengthMs": 189000,
+   "previewMs": 18241,
+   "albumArtMd5": "2cc3cf70e8f8c790f072a77a885fc098",
+   "diffs": {
+    "guitar": 3,
+    "bass": 4,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "bb7bab46a4384f90dcd1bb59a1b6d8e8",
+   "novideo": false,
+   "size": 9342554,
+   "title": "What I Got",
+   "artist": "Sublime",
+   "charter": "Harmonix",
+   "album": "Sublime",
+   "year": "1996",
+   "genre": "Alternative",
+   "lengthMs": 171289,
+   "previewMs": 52076,
+   "albumArtMd5": "2cc3cf70e8f8c790f072a77a885fc098",
+   "diffs": {
+    "guitar": 3,
+    "bass": 1,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "151767993d47246eed24822bf77d7c85",
+   "novideo": false,
+   "size": 11351956,
+   "title": "Fat Lip",
+   "artist": "Sum 41",
+   "charter": "Harmonix",
+   "album": "All Killer, No Filler",
+   "year": "2001",
+   "genre": "Punk",
+   "lengthMs": 183809,
+   "previewMs": 33753,
+   "albumArtMd5": "9654811777b3a3b1319380d513c3c7ff",
+   "diffs": {
+    "guitar": 3,
+    "bass": 3,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "cce203743bba26bafd45981a64f811f7",
+   "novideo": false,
+   "size": 13510203,
+   "title": "Aerials",
+   "artist": "System of a Down",
+   "charter": "Harmonix",
+   "album": "Toxicity",
+   "year": "2001",
+   "genre": "Nu Metal",
+   "lengthMs": 231125,
+   "previewMs": 155872,
+   "albumArtMd5": "b207e560c97aacd0346e69b93f686583",
+   "diffs": {
+    "guitar": 3,
+    "bass": 1,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "87df924736a2683e5529294c1d1ed5fd",
+   "novideo": false,
+   "size": 14341521,
+   "title": "Chop Suey",
+   "artist": "System of a Down",
+   "charter": "Harmonix",
+   "album": "Toxicity",
+   "year": "2001",
+   "genre": "Nu Metal",
+   "lengthMs": 212000,
+   "previewMs": 56772,
+   "albumArtMd5": "b207e560c97aacd0346e69b93f686583",
+   "diffs": {
+    "guitar": 5,
+    "bass": 6,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "a2ec6c28775bd32553186447475bdfdf",
+   "novideo": false,
+   "size": 9898002,
+   "title": "Hypnotize",
+   "artist": "System of a Down",
+   "charter": "Harmonix",
+   "album": "Hypnotize",
+   "year": "2005",
+   "genre": "Nu Metal",
+   "lengthMs": 195379,
+   "previewMs": 40855,
+   "albumArtMd5": "5b761869cfeba71f4fef1d5f0fce5f29",
+   "diffs": {
+    "guitar": 3,
+    "bass": 3,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "f9c6ea361a16b3db7b70ceca6835eb69",
+   "novideo": false,
+   "size": 10756792,
+   "title": "Spiders",
+   "artist": "System of a Down",
+   "charter": "Harmonix",
+   "album": "System of a Down",
+   "year": "1998",
+   "genre": "Nu-Metal",
+   "lengthMs": 222498,
+   "previewMs": 43161,
+   "albumArtMd5": "005b9a9498ff25f3aac9d599173327b0",
+   "diffs": {
+    "guitar": 1,
+    "bass": 1,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "07e31fa8418c9c64440a92d2c216b14b",
+   "novideo": false,
+   "size": 9522183,
+   "title": "The Metal",
+   "artist": "Tenacious D",
+   "charter": "Harmonix",
+   "album": "The Pick of Destiny",
+   "year": "2006",
+   "genre": "Rock",
+   "lengthMs": 165556,
+   "previewMs": 12000,
+   "albumArtMd5": "398bbf3d159dffade71184c27aaa6361",
+   "diffs": {
+    "guitar": 5,
+    "bass": 4,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "8c511673e71428dac78ea67e86ed9d51",
+   "novideo": false,
+   "size": 16665436,
+   "title": "Tribute",
+   "artist": "Tenacious D",
+   "charter": "Harmonix",
+   "album": "Tenacious D",
+   "year": "2001",
+   "genre": "Rock",
+   "lengthMs": 245029,
+   "previewMs": 109040,
+   "albumArtMd5": "47a12579480821f2ae2bd3429e4c151c",
+   "diffs": {
+    "guitar": 5,
+    "bass": 4,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "78c8a4fc75b4f89ccdd726358013b639",
+   "novideo": false,
+   "size": 12618025,
+   "title": "Pretty Fly (For a White Guy)",
+   "artist": "The Offspring",
+   "charter": "Harmonix",
+   "album": "Americana",
+   "year": "1998",
+   "genre": "Rock",
+   "lengthMs": 190375,
+   "previewMs": 70500,
+   "albumArtMd5": "0242c7bdf15e670548f8b0bfa624e22f",
+   "diffs": {
+    "guitar": 3,
+    "bass": 0,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "6b447ffde33d0996be48c584286c50ee",
+   "novideo": false,
+   "size": 13924360,
+   "title": "The Kids Aren't Alright",
+   "artist": "The Offspring",
+   "charter": "Harmonix",
+   "album": "Americana",
+   "year": "1998",
+   "genre": "Punk",
+   "lengthMs": 185603,
+   "previewMs": 79830,
+   "albumArtMd5": "0242c7bdf15e670548f8b0bfa624e22f",
+   "diffs": {
+    "guitar": 3,
+    "bass": 2,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "628395003c4ad9c95ac06edb06f113d6",
+   "novideo": false,
+   "size": 12246581,
+   "title": "Animal I Have Become",
+   "artist": "Three Days Grace",
+   "charter": "Harmonix",
+   "album": "One-X",
+   "year": "2006",
+   "genre": "Rock",
+   "lengthMs": 233606,
+   "previewMs": 59016,
+   "albumArtMd5": "bbf4cb7538d2ca5f571e22d6dc835afb",
+   "diffs": {
+    "guitar": 1,
+    "bass": 1,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "22913af9a04f6856643d91e4733fcd68",
+   "novideo": false,
+   "size": 11704231,
+   "title": "I Hate Everything About You",
+   "artist": "Three Days Grace",
+   "charter": "Harmonix",
+   "album": "Three Days Grace",
+   "year": "2003",
+   "genre": "Rock",
+   "lengthMs": 232625,
+   "previewMs": 69720,
+   "albumArtMd5": "52542ce481a8ae15ffc5704ce8400178",
+   "diffs": {
+    "guitar": 2,
+    "bass": 2,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "145a04af0045c9c0c29267f97c655228",
+   "novideo": false,
+   "size": 11668320,
+   "title": "Panama",
+   "artist": "Van Halen",
+   "charter": "Harmonix",
+   "album": "1984",
+   "year": "1984",
+   "genre": "Rock",
+   "lengthMs": 214165,
+   "previewMs": 70145,
+   "albumArtMd5": "7e4eea66d2f02a75a1a3f290f0931f68",
+   "diffs": {
+    "guitar": 5,
+    "bass": 5,
+    "rhythm": -1,
+    "coop": -1
+   }
+  },
+  {
+   "md5": "a31d451de7c9083e74d92750221aad3a",
+   "novideo": false,
+   "size": 10129268,
+   "title": "Buddy Holly",
+   "artist": "Weezer",
+   "charter": "Harmonix",
+   "album": "Weezer (The Blue Album)",
+   "year": "1994",
+   "genre": "Alternative",
+   "lengthMs": 162971,
+   "previewMs": 83313,
+   "albumArtMd5": "f71bce125ba999ff3698cbb53edf9aec",
+   "diffs": {
+    "guitar": 1,
+    "bass": 1,
+    "rhythm": -1,
+    "coop": -1
+   }
+  }
+ ]
+}

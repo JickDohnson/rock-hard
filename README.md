@@ -1,0 +1,118 @@
+<p align="center"><img src="mod/icon.png" width="128" alt="Rock Hard's logo: a guitar pick with a note highway running into a sunset"></p>
+
+<h1 align="center">Rock Hard</h1>
+
+<p align="center"><b>A guitar and bass rhythm game on your phone in GTA VI.</b><br>For PengVIn on Linux. Single player.</p>
+
+![A song played on the phone in a moving car, at dusk](mod/images/1-sunset.jpg)
+
+Take out your phone, open Rock Hard and play along while someone else drives. It is a real app on the phone's home screen, and it follows the phone as it sways, on foot or in a car.
+
+| The app | The menu | Neon Night |
+|---|---|---|
+| ![The Rock Hard icon on the phone's home screen](mod/images/2-icon.jpg) | ![Rock Hard's main menu on the phone](mod/images/3-menu.jpg) | ![A song in the Neon Night look](mod/images/4-neon-night.jpg) |
+
+## What it does
+
+- Plays **Clone Hero and YARG songs**, guitar and bass, with star power, hammer-ons, taps and practice mode.
+- **Finds and downloads songs** from inside the game: a main setlist, a Festival tab and Chorus search. Or add your own folder.
+- Runs at **your monitor's speed**, not GTA's.
+- **Controller, keyboard and mouse.** They go to Rock Hard while it is open and back to GTA when you close it.
+- **Four looks:** Classic, Sunset, Neon Night and Beach Day.
+- No account, no server.
+
+## What you need
+
+- GTA VI **1.0.2.1** running in **PengVIn 0.3.1** or newer, on Linux.
+- **KDE Plasma on Wayland** works best: Rock Hard follows GTA's window anywhere. On other Wayland desktops GTA has to be fullscreen. GNOME and X11 are untested.
+- About 300 MB of space.
+
+## Install
+
+**1. Get the tools.** On Arch or CachyOS:
+
+```bash
+sudo pacman -S --needed git git-lfs dotnet-sdk-10.0 nodejs npm python-pillow ffmpeg gcc curl unzip
+```
+
+On other systems you need the same: Git with LFS, the .NET 10 SDK, Node.js, Python 3 with Pillow, ffmpeg, g++ 11 or newer, curl and unzip.
+
+**2. Get Rock Hard and build it.** Copy this page's HTTPS address, run `git clone` with it, and open a terminal in the new `rock-hard` folder. The first build takes about five minutes and downloads the engine and its art.
+
+```bash
+./build-game.sh && ./build.sh
+```
+
+**3. Copy it to your mods folder.** This is PengVIn's usual one. The launcher shows yours under **Mods**.
+
+```bash
+cp -r dist/rock-hard ~/.local/share/PengVIn/mods/
+```
+
+**4. Turn it on.** In the PengVIn Launcher, open **Mods** and switch on **Rock Hard**. Start GTA.
+
+> **Back up your saves before the first run.** The icon is added to the phone's own app list while GTA runs. If GTA ever closes right after that, Rock Hard notices and leaves the icon off.
+
+**To update,** close GTA, delete `dist` here and the old `rock-hard` folder in the mods folder, then do steps 2 and 3 again. Your songs, scores and settings are kept elsewhere, in `.pengvin/data/rock-hard/`.
+
+## Play
+
+Take out your phone and pick **Rock Hard**, or press **F8**.
+
+| | Controller | Keyboard |
+|---|---|---|
+| Frets | A, B, Y, X, LB | A, S, D, F, G |
+| Strum | D-pad up or down | Up, Down or Enter |
+| Star power | View (Back) | Space |
+| Pause | Menu (Start) | Esc |
+| Close | Hold View + Menu | F8 |
+
+You can change the frets, strum, star power and pause under **Settings, Controls**. The mouse works in all menus: click to pick, right-click to go back.
+
+## Tips
+
+- **New to this, or on a keyboard?** Choose a song, then **Modifiers, All taps**. No strumming needed.
+- **Notes and music don't match?** Run **Settings, Calibration** once.
+- **Your own songs:** use **My songs, Add folder**. The file window opens behind GTA, so switch to it with Alt+Tab.
+- **Driving yourself?** Let someone else drive. GTA gets none of your buttons while Rock Hard is open.
+
+## If something is wrong
+
+These settings are in GTA under **Pause, Settings, PengVIn, Mods**.
+
+| Problem | Try |
+|---|---|
+| The picture isn't on the phone | Turn off **Show over GTA**. It then plays on the phone's own screen, at GTA's frame rate |
+| It trails behind the phone, or runs ahead | Raise or lower **Over GTA: tracking** |
+| GTA slows down | Lower **Over GTA: frame rate** |
+| No icon on the phone | Turn **Icon on the phone** off and on, then restart GTA. F8 always works |
+| It doesn't start | Read `.pengvin/logs/rock-hard.log` in the mods folder |
+
+**Other mods:** VISE isn't needed. If it is there, Rock Hard uses its way onto the phone. The phone has room for two apps added without VISE, so Rock Hard and PandaMart should fit side by side.
+
+## Privacy
+
+It only contacts `api.enchor.us`, `files.enchor.us` and `raw.githubusercontent.com`, for songs. Everything else is refused.
+
+## For developers
+
+| Path | What |
+|---|---|
+| `mod/` | The PengVIn mod, C++: phone icon, controls, picture, finding the phone in GTA's frames |
+| `app/` | The program it starts, Electron: draws the game on the phone, over GTA or off screen |
+| `game/` | The game: `Bridge/` is the C# engine bridge, `Bridge/wwwroot/` the page |
+| `demo/` | A stand-in engine with one test song |
+| `test/` | A stand-in for PengVIn, GTA's phone and the player |
+
+`test/run.sh dist/rock-hard` plays through a built mod without GTA. `test/offscreen.sh` runs it on a virtual screen. `./build.sh --demo` skips the game and packs in one test song.
+
+## Licences
+
+- Rock Hard's own code and pictures are GPL-3.0-or-later, see `LICENSE`. `mod/` uses PengVIn's mod interface.
+- `mod/src/grid.h`, the icon on the phone, follows [PandaMart](https://github.com/Leejangh/PandaMart) (GPL-3.0-or-later), which has part of it from [VISE](https://github.com/letilav0/VISE) (MIT, Copyright (c) 2026 letilav0).
+- The engine is [YARG.Core](https://github.com/YARC-Official/YARG.Core) and the note art and sounds come from [YARG](https://github.com/YARC-Official/YARG), both LGPL-3.0-or-later. Our one change to YARG.Core is in `game/patches/`. The build writes all notices to `licenses.txt`, linked from the game's credits.
+- `mod/logo.png` shows YARG's note art, rendered by the game.
+- three.js and Electron are MIT. Electron's own notices are in the built `app/` folder.
+- Songs are not part of this and keep their own rights. The pictures in `mod/images/` show GTA VI, which belongs to Rockstar Games.
+
+Not made by or affiliated with YARC, Rockstar Games, Take-Two Interactive, Epic Games or Harmonix.

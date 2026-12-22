@@ -1,0 +1,113 @@
+/* The themes' colours (Settings → Customize). The menu theme is data-menu on .screen, the gameplay theme is
+   data-game; Classic sets neither, so it is game.css alone. Backdrops: scenes/, drawn by tools/make-scenes.py. */
+
+/* ---- each theme's colours, for the menus, for the parts over the highway, and for the preview in Settings */
+[data-menu=sunset] :is(.menu, .adv, .picker, .songload, .toast), [data-game=sunset] :is(.hud, .glow, .touchbtns, .countdown), .screen[data-game=sunset], .tprev [data-look=sunset] {
+  --deep: #1a0a2b; --a1: #ff5d8f; --a2: #ffb35c; --pick: linear-gradient(100deg, #ff4f8b, #ff8a55 60%, #ffb95e); --ink: #2a0820; --panelc: #2a1040f2;
+  --shade: linear-gradient(90deg, #1c0a30e6, #1c0a30b0 60%, #1c0a3070), linear-gradient(transparent 55%, #170826 92%);
+  --edge: #a5528f; --edge2: #6c3570; --soft: #f3d6e4; --mute: #d3a0c0; --goc: linear-gradient(#e8663c, #d42c68); --goink: #fff;
+  --scene: url(scenes/sunset.svg); --scenew: url(scenes/sunset-wide.svg); --floor: #170826; --road: #130a1c; --rail: linear-gradient(#ffb85c, #ff5c80); }
+[data-menu=night] :is(.menu, .adv, .picker, .songload, .toast), [data-game=night] :is(.hud, .glow, .touchbtns, .countdown), .screen[data-game=night], .tprev [data-look=night] {
+  --deep: #050316; --a1: #ff3fa4; --a2: #2ff0e4; --pick: linear-gradient(100deg, #e01f7f, #a126c9); --ink: #fff; --panelc: #0f0830f2;
+  --shade: linear-gradient(90deg, #050316e0, #050316a0 60%, #05031660), linear-gradient(transparent 55%, #050316 92%);
+  --edge: #7a35b8; --edge2: #43207a; --soft: #dcd3ff; --mute: #a494d8; --goc: linear-gradient(#2ff0e4, #12a9b8); --goink: #050316;
+  --scene: url(scenes/night.svg); --scenew: url(scenes/night-wide.svg); --floor: #050316; --road: #04030e; --rail: linear-gradient(#2ef0e6, #ff3399); }
+[data-menu=beach] :is(.menu, .adv, .picker, .songload, .toast), [data-game=beach] :is(.hud, .glow, .touchbtns, .countdown), .screen[data-game=beach], .tprev [data-look=beach] {
+  --deep: #06303f; --a1: #ff7a6b; --a2: #7ff0dc; --pick: linear-gradient(100deg, #ff7a6b, #ffb07c); --ink: #062a3a; --panelc: #07394af2;
+  --shade: linear-gradient(90deg, #063847eb, #063847b0 60%, #06384770), linear-gradient(transparent 55%, #062a3a 92%);
+  --edge: #4fb7b9; --edge2: #23798a; --soft: #dff7f1; --mute: #a5d6d3; --goc: linear-gradient(#ff9a7c, #f0604f); --goink: #062a3a;
+  --scene: url(scenes/beach.svg); --scenew: url(scenes/beach-wide.svg); --floor: #062a3a; --road: #031c26; --rail: linear-gradient(#ffd9ad, #ff7a6b); }
+
+/* ================================================================ menus */
+[data-menu] .menu, [data-menu] .adv, [data-menu] .picker, [data-menu] .songload, [data-menu] .toast { --bg: var(--deep); --line: var(--edge); --line2: var(--edge2); --text: var(--soft); --dim: var(--mute); --link: var(--a2); --accent: var(--a2); color: var(--soft); }
+/* the picture is anchored at its horizon, so it sits at the same height in every window shape */
+[data-menu] .menu { background: var(--shade), var(--floor) var(--scenew) 50% 43% / cover no-repeat; }
+@media (max-aspect-ratio: 4 / 3) { [data-menu] .menu { background: var(--shade), var(--floor) var(--scene) 50% 46% / cover no-repeat; } }
+[data-menu] .menu.pause { background: color-mix(in srgb, var(--deep) 78%, transparent); }
+[data-menu] .menu > .tint { display: none; }
+[data-menu] .logo span, [data-menu] .minilogo span { color: transparent; background: var(--pick); -webkit-background-clip: text; background-clip: text; text-shadow: none; }
+[data-menu=night] .logo { text-shadow: 0 0 .3em #2ff0e466; }
+[data-menu=night] .logo span { background: none; color: #ff3fa4; text-shadow: 0 0 .12em #ff3fa4, 0 0 .4em #ff3fa488; }
+[data-menu=night] .minilogo span { background: none; color: #ff4fac; }
+[data-menu] :focus-visible { outline-color: var(--a2); }
+
+/* the thing you're on */
+[data-menu] .item { color: #fff; }
+[data-menu] .item:hover, [data-menu] .item:focus { background: var(--pick); color: var(--ink); box-shadow: 0 .3em 1.4em color-mix(in srgb, var(--a1) 45%, transparent); }
+[data-menu] .item:hover small, [data-menu] .item:focus small { color: var(--ink); }
+[data-menu] .sitem:not(.ready):focus, [data-menu] .pi.sel, [data-menu] .tab[aria-selected=true], [data-menu] .seg button[aria-pressed=true] { background: var(--pick); border-color: transparent; color: var(--ink); }
+[data-menu] .sitem:not(.ready):focus small, [data-menu] .pi.sel small, [data-menu] .pi.act.sel span, [data-menu] .sitem.cyc:focus .val, [data-menu] .sitem.cyc:focus .cy { color: var(--ink); }
+[data-menu] .list:focus-visible .song-row.sel, [data-menu] .song-row.sel { background: var(--pick); border-color: #ffffff66; box-shadow: 0 .3em 1em color-mix(in srgb, var(--a1) 40%, transparent); }
+[data-menu] .song-row.sel .t, [data-menu] .song-row.sel .a, [data-menu] .song-row.sel .len, [data-menu] .song-row.sel .pc, [data-menu] .song-row.sel .t.fav::before { color: var(--ink); }
+[data-menu] .song-row.sel .mini i { background: color-mix(in srgb, var(--ink) 25%, transparent); }
+[data-menu] .song-row.sel .mini i.on { background: var(--ink); }
+
+/* text and lines (selectors are written out: inside one :is() they would all outrank the "on" states above) */
+[data-menu] .tagline, [data-menu] .sortpill, [data-menu] .chip, [data-menu] .pi, [data-menu] .sitem, [data-menu] .tri, [data-menu] .nrow, [data-menu] .stitle p, [data-menu] .tile > span, [data-menu] .detail .artist, [data-menu] .detail .links button, [data-menu] .slartist, [data-menu] .results .artist, [data-menu] .parts .pt.on span { color: var(--soft); }
+[data-menu] .srctab, [data-menu] .tab, [data-menu] .song-row .a, [data-menu] .lg kbd, [data-menu] .slsub, [data-menu] .slstep, [data-menu] .rail .has, [data-menu] .sitem.cyc .cy, [data-menu] .song-row .pc.none { color: var(--mute); }
+[data-menu] .sec, [data-menu] .song-row .len.cloud, [data-menu] .song-row.more, [data-menu] .pbox h3, [data-menu] .alabel, [data-menu] .tile small, [data-menu] .box .sub.section, [data-menu] .pi.act span, [data-menu] .th .sorted, [data-menu] .slkicker, [data-menu] .loadtext:not(.err), [data-menu] .scanning { color: var(--a2); }
+[data-menu] .song-row.sel .len.cloud { color: var(--ink); } [data-menu] .pi.act.sel span { color: var(--ink); }
+[data-menu] .srctab:hover, [data-menu] .srctab[aria-selected=true], [data-menu] .tab:hover, [data-menu] .rail .has:hover, [data-menu] .sortpill:hover { color: #fff; }
+[data-menu] .tab[aria-selected=true]:hover { color: var(--ink); }
+[data-menu] .srctab[aria-selected=true] { border-bottom-color: var(--a1); }
+[data-menu] .sortpill[aria-checked=true], [data-menu] #advBtn.on, [data-menu] .rail .on { background: var(--a2); border-color: var(--a2); color: var(--deep); }
+[data-menu] .rail { color: var(--edge2); }
+[data-menu] .list, [data-menu] .plist { scrollbar-color: var(--edge) transparent; }
+[data-menu] kbd { background: color-mix(in srgb, var(--deep) 80%, transparent); color: var(--soft); }
+[data-menu] input::placeholder { color: var(--mute); opacity: .75; }
+
+[data-menu] .song-row.sel .pc.none { color: var(--ink); }
+[data-menu] .tab:focus { outline-color: var(--a2); }
+
+/* boxes */
+[data-menu] .pbox, [data-menu] .abox, [data-menu] .box, [data-menu] .scard, [data-menu] .panes, [data-menu] .empty, [data-menu] .scanning, [data-menu] .slcard, [data-menu] .toast, [data-menu] .detail { background: var(--panelc); border-color: var(--edge2); }
+[data-menu] .toast.err { border-color: #ff7a85; }
+[data-menu] .sleeve::after { background: linear-gradient(transparent 30%, color-mix(in srgb, var(--panelc) 82%, transparent) 76%, var(--panelc)); }
+[data-menu] .searchbox, [data-menu] select, [data-menu] .bind, [data-menu] .ghost, [data-menu] .tri, [data-menu] .tile, [data-menu] .parts .pt, [data-menu] .seg button[aria-pressed=false], [data-menu] .abox input[type=text], [data-menu] .abox input[type=number] { background-color: color-mix(in srgb, var(--deep) 80%, transparent); }
+[data-menu] .tile.big { background: radial-gradient(circle at 85% 15%, color-mix(in srgb, var(--a1) 35%, transparent), transparent 60%), color-mix(in srgb, var(--deep) 80%, transparent); }
+[data-menu] .tile.big:hover, [data-menu] .tile.big:focus { border-color: var(--a2); box-shadow: 0 0 0 2px var(--a2); }
+[data-menu] .parts .pt.on, [data-menu] .searchbox:focus-within { border-color: var(--a1); }
+[data-menu] .art:not(.has), [data-menu] .sbigart:not(.has), [data-menu] .tile .tart:not([style*=url]) { background: radial-gradient(circle at 30% 25%, var(--a1), var(--edge2) 75%); }
+[data-menu] .slart:not(.has) { background-color: var(--edge2); }
+[data-menu] .picker, [data-menu] .adv, [data-menu] .songload { background: color-mix(in srgb, var(--deep) 75%, transparent); }
+
+/* buttons, switches and bars */
+[data-menu] .go, [data-menu] .sitem.ready, [data-menu] .sitem.ready:focus, [data-menu] .detail .go:not(.dl) { background: var(--goc); color: var(--goink); box-shadow: 0 .25em 1em color-mix(in srgb, var(--a1) 35%, transparent); }
+[data-menu] .detail .go.dl { background: linear-gradient(90deg, color-mix(in srgb, var(--a1) 65%, #000) var(--p, 0%), var(--edge2) var(--p, 0%)); color: #fff; box-shadow: inset 0 0 0 1px var(--edge); }
+[data-menu] input[type=range], [data-menu] input[type=checkbox] { accent-color: var(--a1); }
+[data-menu] .set output { color: var(--a2); }
+[data-menu] .mini i { background: #ffffff1f; } [data-menu] .mini:not(.hot) i.on, [data-menu] .ladder i.on { background: var(--a2); }
+[data-menu] .sitem.cyc:focus .ladder i { background: color-mix(in srgb, var(--ink) 25%, transparent); } [data-menu] .sitem.cyc:focus .ladder i.on { background: var(--ink); }
+[data-menu] .sitem .chk.on { background: var(--a2); border-color: var(--a2); color: var(--deep); }
+[data-menu] .tog { background: var(--deep); } [data-menu] .tog:not([data-f=exclude])[aria-pressed=true] { background: radial-gradient(circle at 35% 30%, #fff, var(--a1) 45%); border-color: var(--a1); }
+[data-menu] .beats i { background: var(--deep); border-color: var(--edge); }
+
+/* ================================================================ gameplay */
+.screen[data-game] { background: var(--floor) var(--scenew) 50% 43% / cover no-repeat; }
+@media (max-aspect-ratio: 4 / 3) { .screen[data-game] { background: var(--floor) var(--scene) 50% 46% / cover no-repeat; } }
+[data-game] .glow { background: radial-gradient(ellipse 60% 20% at 50% 45%, color-mix(in srgb, var(--a2) 45%, transparent), transparent 70%); }
+[data-game] .scorebox, [data-game] .break, [data-game] .solo { background: var(--panelc); }
+[data-game] .scorebox:not(.fc), [data-game] .break { border-color: var(--edge); }
+[data-game] .solo:not(.perfect, .messy, .bre) { border-color: var(--a1); box-shadow: 0 0 2cqh color-mix(in srgb, var(--a1) 45%, transparent), 0 .6cqh 2cqh #000a; }
+[data-game] .solo:not(.perfect, .messy, .bre) small { color: var(--a2); }
+[data-game] .scorebox .streak, [data-game] .scorebox .pb:not(.ahead, .behind), [data-game] .break small, [data-game] .solo span { color: var(--soft); }
+[data-game] .hud .lbl { color: #fff; }
+[data-game] .lyrics { background: color-mix(in srgb, var(--deep) 85%, transparent); color: var(--mute); } [data-game] .lyrics .now { color: var(--a2); }
+[data-game] .progress { background: #0006; }
+[data-game] .progress i, [data-game] .break i span { background: linear-gradient(90deg, var(--a1), var(--a2)); }
+[data-game] .callout:not(.sp) { -webkit-text-stroke: 0; text-shadow: 0 0 .5em var(--a1), 0 2px 5px #000; }
+[data-game] .callout.sp { text-shadow: 0 0 18px #3fc8ff, 0 0 6px #000, 0 2px 4px #000; }
+[data-game] .countdown { text-shadow: 0 0 30px var(--a1), 0 6px 12px #000; }
+[data-game] .tbtn { background: color-mix(in srgb, var(--deep) 80%, transparent); }
+
+/* ================================================================ the preview in Settings (all four for Random) */
+.tprev { display: flex; gap: .5em; }
+.tprev [data-look=classic] { --rail: linear-gradient(#8a93a3, #5b6472); --road: #0f0f0f; }
+.tprev > div { flex: 1; min-width: 0; max-width: 46cqh; position: relative; height: 13cqh; border-radius: 10px; overflow: hidden; border: 1px solid var(--line2);
+  background: radial-gradient(ellipse 60% 40% at 50% 38%, #4678dc40, transparent), linear-gradient(#070b16, #04060b); }
+.tprev > div[data-look]:not([data-look=classic]) { background: var(--floor) var(--scenew) 50% 43% / cover no-repeat; }
+.tprev i { position: absolute; left: 50%; bottom: 0; width: 11cqh; height: 58%; transform: translateX(-50%); }
+.tprev i::before, .tprev i::after { content: ""; position: absolute; inset: 0; clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); background: var(--rail); }
+.tprev i::after { clip-path: polygon(43.5% 0, 56.5% 0, 94% 100%, 6% 100%); background: var(--road); }
+.tprev b { position: absolute; left: .4em; top: .3em; z-index: 1; color: #fff; font: 700 .68em Verdana, sans-serif; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
+.set.wide { grid-template-columns: minmax(0, 1fr); }

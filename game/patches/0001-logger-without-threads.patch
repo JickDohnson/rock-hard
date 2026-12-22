@@ -1,0 +1,50 @@
+diff --git a/YARG.Core/Logging/YargLogger.cs b/YARG.Core/Logging/YargLogger.cs
+index 30439e5c..f40c6d43 100644
+--- a/YARG.Core/Logging/YargLogger.cs
++++ b/YARG.Core/Logging/YargLogger.cs
+@@ -24,16 +24,27 @@ namespace YARG.Core.Logging
+ 
+         private static bool _isLoggingEnabled = true;
+ 
++        // True where threads can't be started (single-threaded WebAssembly): log items are then
++        // written as soon as they are queued instead of by the outputter thread.
++        private static readonly bool _synchronous;
++
+         static YargLogger()
+         {
+             _logBuilder = ZString.CreateStringBuilder();
+ 
+-            var logOutputterThread = new Thread(LogOutputter)
++            try
+             {
+-                Name = "YargLogger Thread",
+-                IsBackground = true,
+-            };
+-            logOutputterThread.Start();
++                var logOutputterThread = new Thread(LogOutputter)
++                {
++                    Name = "YargLogger Thread",
++                    IsBackground = true,
++                };
++                logOutputterThread.Start();
++            }
++            catch (PlatformNotSupportedException)
++            {
++                _synchronous = true;
++            }
+         }
+ 
+         /// <summary>
+@@ -179,6 +190,11 @@ namespace YARG.Core.Logging
+             {
+                 LogQueue.Enqueue(item);
+             }
++
++            if (_synchronous)
++            {
++                FlushLogQueue();
++            }
+         }
+     }
+ }
+\ No newline at end of file

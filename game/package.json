@@ -1,0 +1,14 @@
+{
+  "name": "rock-hard-tools",
+  "private": true,
+  "description": "Build tools for Rock Hard: converts YARG's models and copies three.js into the page.",
+  "type": "module",
+  "scripts": {
+    "assets": "node tools/build-assets.mjs"
+  },
+  "devDependencies": {
+    "@wasm-audio-decoders/ogg-vorbis": "0.1.20",
+    "esbuild": "0.28.2",
+    "three": "0.178.0"
+  }
+}
