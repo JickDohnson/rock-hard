@@ -33,8 +33,8 @@
 
 /* the thing you're on */
 [data-menu] .item { color: #fff; }
-[data-menu] .item:hover, [data-menu] .item:focus { background: var(--pick); color: var(--ink); box-shadow: 0 .3em 1.4em color-mix(in srgb, var(--a1) 45%, transparent); }
-[data-menu] .item:hover small, [data-menu] .item:focus small { color: var(--ink); }
+[data-menu] .item:hover:where(:not(.resting *)), [data-menu] .item:focus { background: var(--pick); color: var(--ink); box-shadow: 0 .3em 1.4em color-mix(in srgb, var(--a1) 45%, transparent); }
+[data-menu] .item:hover:where(:not(.resting *)) small, [data-menu] .item:focus small { color: var(--ink); }
 [data-menu] .sitem:not(.ready):focus, [data-menu] .pi.sel, [data-menu] .tab[aria-selected=true], [data-menu] .seg button[aria-pressed=true] { background: var(--pick); border-color: transparent; color: var(--ink); }
 [data-menu] .sitem:not(.ready):focus small, [data-menu] .pi.sel small, [data-menu] .pi.act.sel span, [data-menu] .sitem.cyc:focus .val, [data-menu] .sitem.cyc:focus .cy { color: var(--ink); }
 [data-menu] .list:focus-visible .song-row.sel, [data-menu] .song-row.sel { background: var(--pick); border-color: #ffffff66; box-shadow: 0 .3em 1em color-mix(in srgb, var(--a1) 40%, transparent); }
@@ -47,8 +47,8 @@
 [data-menu] .srctab, [data-menu] .tab, [data-menu] .song-row .a, [data-menu] .lg kbd, [data-menu] .slsub, [data-menu] .slstep, [data-menu] .rail .has, [data-menu] .sitem.cyc .cy, [data-menu] .song-row .pc.none { color: var(--mute); }
 [data-menu] .sec, [data-menu] .song-row .len.cloud, [data-menu] .song-row.more, [data-menu] .pbox h3, [data-menu] .alabel, [data-menu] .tile small, [data-menu] .box .sub.section, [data-menu] .pi.act span, [data-menu] .th .sorted, [data-menu] .slkicker, [data-menu] .loadtext:not(.err), [data-menu] .scanning { color: var(--a2); }
 [data-menu] .song-row.sel .len.cloud { color: var(--ink); } [data-menu] .pi.act.sel span { color: var(--ink); }
-[data-menu] .srctab:hover, [data-menu] .srctab[aria-selected=true], [data-menu] .tab:hover, [data-menu] .rail .has:hover, [data-menu] .sortpill:hover { color: #fff; }
-[data-menu] .tab[aria-selected=true]:hover { color: var(--ink); }
+[data-menu] .srctab:hover:where(:not(.resting *)), [data-menu] .srctab[aria-selected=true], [data-menu] .tab:hover:where(:not(.resting *)), [data-menu] .rail .has:hover:where(:not(.resting *)), [data-menu] .sortpill:hover:where(:not(.resting *)) { color: #fff; }
+[data-menu] .tab[aria-selected=true]:hover:where(:not(.resting *)) { color: var(--ink); }
 [data-menu] .srctab[aria-selected=true] { border-bottom-color: var(--a1); }
 [data-menu] .sortpill[aria-checked=true], [data-menu] #advBtn.on, [data-menu] .rail .on { background: var(--a2); border-color: var(--a2); color: var(--deep); }
 [data-menu] .rail { color: var(--edge2); }
@@ -65,7 +65,7 @@
 [data-menu] .sleeve::after { background: linear-gradient(transparent 30%, color-mix(in srgb, var(--panelc) 82%, transparent) 76%, var(--panelc)); }
 [data-menu] .searchbox, [data-menu] select, [data-menu] .bind, [data-menu] .ghost, [data-menu] .tri, [data-menu] .tile, [data-menu] .parts .pt, [data-menu] .seg button[aria-pressed=false], [data-menu] .abox input[type=text], [data-menu] .abox input[type=number] { background-color: color-mix(in srgb, var(--deep) 80%, transparent); }
 [data-menu] .tile.big { background: radial-gradient(circle at 85% 15%, color-mix(in srgb, var(--a1) 35%, transparent), transparent 60%), color-mix(in srgb, var(--deep) 80%, transparent); }
-[data-menu] .tile.big:hover, [data-menu] .tile.big:focus { border-color: var(--a2); box-shadow: 0 0 0 2px var(--a2); }
+[data-menu] .tile.big:hover:where(:not(.resting *)), [data-menu] .tile.big:focus { border-color: var(--a2); box-shadow: 0 0 0 2px var(--a2); }
 [data-menu] .parts .pt.on, [data-menu] .searchbox:focus-within { border-color: var(--a1); }
 [data-menu] .art:not(.has), [data-menu] .sbigart:not(.has), [data-menu] .tile .tart:not([style*=url]) { background: radial-gradient(circle at 30% 25%, var(--a1), var(--edge2) 75%); }
 [data-menu] .slart:not(.has) { background-color: var(--edge2); }

@@ -3,6 +3,7 @@
 # real rock_hard.so, which starts the real app. Takes about a minute. Run it on a desktop (it needs a display).
 #   test/run.sh <built mod folder> [no-vise]
 #   RH_OVER=1 test/offscreen.sh test/run.sh ...   over GTA, on the phone in a made-up frame. Without offscreen.sh it shows up on your screen.
+#   RH_CONSOLE=1 test/run.sh ... no-vise     on the in-game console, from its menu. With RH_OVER=1 too: over GTA, on its screen
 #   RH_SOFTWARE=1 test/run.sh ...     on a machine without a graphics card
 # It always plays the test song (demo/), whatever game is packed in, and never changes the folder you give it.
 set -euo pipefail

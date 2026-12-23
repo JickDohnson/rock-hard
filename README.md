@@ -2,18 +2,25 @@
 
 <h1 align="center">Rock Hard</h1>
 
-<p align="center"><b>A guitar and bass rhythm game on your phone in GTA VI.</b><br>For PengVIn on Linux. Single player.</p>
+<p align="center"><b>A guitar and bass rhythm game on your phone and your games console in GTA VI.</b><br>For PengVIn on Linux. Single player.</p>
 
 ![A song played on the phone in a moving car, at dusk](mod/images/1-sunset.jpg)
 
 Take out your phone, open Rock Hard and play along while someone else drives. It is a real app on the phone's home screen, and it follows the phone as it sways, on foot or in a car.
 
+At home, sit down on the couch and turn on the console: Rock Hard is one of its games, and you play on the big TV.
+
 | The app | The menu | Neon Night |
 |---|---|---|
 | ![The Rock Hard icon on the phone's home screen](mod/images/2-icon.jpg) | ![Rock Hard's main menu on the phone](mod/images/3-menu.jpg) | ![A song in the Neon Night look](mod/images/4-neon-night.jpg) |
 
+| On the console | On the TV |
+|---|---|
+| ![Rock Hard among the games in the in-game console's menu](mod/images/5-console-menu.jpg) | ![A song played on the TV in the living room](mod/images/6-console-song.jpg) |
+
 ## What it does
 
+- Plays on **your phone** anywhere, and on the **in-game console's TV** at home, with the same songs and scores.
 - Plays **Clone Hero and YARG songs**, guitar and bass, with star power, hammer-ons, taps and practice mode.
 - **Finds and downloads songs** from inside the game: a main setlist, a Festival tab and Chorus search. Or add your own folder.
 - Runs at **your monitor's speed**, not GTA's.
@@ -57,7 +64,9 @@ The finished folder is `dist/rock-hard`. Go on with step 3 above. To build again
 
 ## Play
 
-Take out your phone and pick **Rock Hard**, or press **F8**.
+**On the phone:** take it out and pick **Rock Hard**, or press **F8**.
+
+**On the TV:** turn on the in-game console and choose **Rock Hard**, the third game in its menu, with A or Enter. F8 works there too. It takes the place of Tenebrae Lux. To play that, or to put Rock Hard in another game's place, change **In the console's games** in the settings.
 
 | | Controller | Keyboard |
 |---|---|---|
@@ -76,15 +85,27 @@ You can change the frets, strum, star power and pause under **Settings, Controls
 - **Your own songs:** use **My songs, Add folder**. The file window opens behind GTA, so switch to it with Alt+Tab.
 - **Driving yourself?** Let someone else drive. GTA gets none of your buttons while Rock Hard is open.
 
+## Show over GTA
+
+The phone and the console each have this setting, in GTA under **Pause, Settings, PengVIn, Mods**. It is on for both.
+
+| | On | Off |
+|---|---|---|
+| Speed | Your monitor's | GTA's frame rate |
+| Picture | Drawn over the phone or TV | On the phone's or TV's own screen, with GTA's light and reflections |
+| Mouse in the menus | Phone and TV | Phone only |
+
 ## If something is wrong
 
-These settings are in GTA under **Pause, Settings, PengVIn, Mods**.
+These settings are in the same place.
 
 | Problem | Try |
 |---|---|
-| The picture isn't on the phone | Turn off **Show over GTA**. It then plays on the phone's own screen, at GTA's frame rate |
+| The picture isn't on the phone or TV | Turn off **show over GTA** for it |
 | It trails behind the phone, or runs ahead | Raise or lower **Over GTA: tracking** |
 | GTA slows down | Lower **Over GTA: frame rate** |
+| Notes early or late | Change the **picture delay**: there is one for over GTA, one for the phone's own screen and one for the console's |
+| Rock Hard isn't in the console's menu | Check **In the console's games**. F8 opens it as long as the console is on |
 | No icon on the phone | Turn **Icon on the phone** off and on, then restart GTA. F8 always works |
 | It doesn't start | Read `.pengvin/logs/rock-hard.log` in the mods folder. If it mentions the sandbox, turn on **Run without browser sandbox** |
 
@@ -98,20 +119,20 @@ It only contacts `api.enchor.us`, `files.enchor.us` and `raw.githubusercontent.c
 
 | Path | What |
 |---|---|
-| `mod/` | The PengVIn mod, C++: phone icon, controls, picture, finding the phone in GTA's frames |
-| `app/` | The program it starts, Electron: draws the game on the phone, over GTA or off screen |
+| `mod/` | The PengVIn mod, C++: phone icon, the console's menu, controls, picture, finding the phone and the TV in GTA's frames |
+| `app/` | The program it starts, Electron: draws the game on the phone or TV, over GTA or off screen |
 | `game/` | The game: `Bridge/` is the C# engine bridge, `Bridge/wwwroot/` the page |
 | `demo/` | A stand-in engine with one test song |
-| `test/` | A stand-in for PengVIn, GTA's phone and the player |
+| `test/` | A stand-in for PengVIn, GTA's phone and console, and the player |
 
-`test/run.sh dist/rock-hard` plays through a built mod without GTA. `test/offscreen.sh` runs it on a virtual screen. `./build.sh --demo` skips the game and packs in one test song. `./package.sh` wraps a finished build for a release.
+`test/run.sh dist/rock-hard` plays through a built mod without GTA. `RH_CONSOLE=1` plays on the console in place of the phone, `RH_OVER=1` over GTA. `test/offscreen.sh` runs it on a virtual screen. `./build.sh --demo` skips the game and packs in one test song. `./package.sh` wraps a finished build for a release.
 
 ## Licences
 
 - Rock Hard's own code and pictures are GPL-3.0-or-later, see `LICENSE`. `mod/` uses PengVIn's mod interface.
 - `mod/src/grid.h`, the icon on the phone, follows [PandaMart](https://github.com/Leejangh/PandaMart) (GPL-3.0-or-later), which has part of it from [VISE](https://github.com/letilav0/VISE) (MIT, Copyright (c) 2026 letilav0).
 - The engine is [YARG.Core](https://github.com/YARC-Official/YARG.Core) and the note art and sounds come from [YARG](https://github.com/YARC-Official/YARG), both LGPL-3.0-or-later. Our one change to YARG.Core is in `game/patches/`. The build writes all notices to `licenses.txt`, linked from the game's credits.
-- `mod/logo.png` shows YARG's note art, rendered by the game.
+- `mod/logo.png` and the pictures in `mod/console/` show YARG's note art, rendered by the game. The bar at the top of the console's menu is copied from GTA's own picture as you play, and isn't part of this.
 - three.js and Electron are MIT. Electron's own notices are in the built `app/` folder.
 - Songs are not part of this and keep their own rights. The pictures in `mod/images/` show GTA VI, which belongs to Rockstar Games.
 

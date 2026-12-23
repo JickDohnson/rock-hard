@@ -1,14 +1,14 @@
 // Rock Hard for the in-game phone. Started by the mod, never by hand.
 // It draws the web game off screen and sends the pictures to the mod; the mod sends back the pad and keys.
 //   in  (stdin)  show | hide | set <offset ms> <fps> | pad <ns> <buttons> <lx> <ly> <rx> <ry> <lt> <rt>
-//                | glass gone, when GTA doesn't draw the phone | mouse <x> <y> <buttons> <wheel>, on the page's 512 x 1024 | glass <8 corners> <frame w> <h> <ns> | beat <number> <ns> <ns between draws> | key <vk> <down> <repeat> <mods> <utf-8 hex>.  End of input: quit.
+//                | glass gone, when GTA doesn't draw the phone | mouse <x> <y> <buttons> <wheel>, on the page | glass <8 corners> <frame w> <h> <ns> | beat <number> <ns> <ns between draws> | key <vk> <down> <repeat> <mods> <utf-8 hex>.  End of input: quit.
 //   out (stdout) "RH ready", "RH exit"
 //   out (fd 3)   pictures: "RHFR", width, height, bytes (u32, little endian), then BGRA, top row first
 const { app, BrowserWindow, ipcMain, protocol, screen, session } = require("electron");
 const fs = require("fs"), path = require("path");
 const { keyOf } = require("./keys.js");
 
-const W = 512, H = 1024, PICTURES = 3;
+const PICTURES = 3;
 const GAME = path.join(__dirname, "game");
 const HOME = "rockhard://game/";
 const AROUND = "rockhard://around/", OURS = new Set(["/glass.html", "/glass.js"]);   // the page around the game on the phone's glass: beside this file
@@ -16,8 +16,11 @@ const AROUND = "rockhard://around/", OURS = new Set(["/glass.html", "/glass.js"]
 const HOSTS = new Set(["api.enchor.us", "files.enchor.us", "raw.githubusercontent.com"]);
 const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 // --rh-over=1: over GTA, at the monitor's speed. The window covers all of the screen, see-through, and glass.html puts
-// the game where the phone's glass is. Nothing is sent to the mod then. Without it: off screen, for the phone's own.
-const over = !!arg("rh-over"), monitor = Number(arg("rh-screen")) || 0;   // monitor 0: the fastest
+// the game where the phone's glass is, or the console's screen (--rh-glass=<the page's width>,<height>,<rim>,<edge>, see glass.js). Nothing is sent to the mod then. Without it: off screen, for the phone's own.
+// --rh-console=1: off screen as well, but wide, for the in-game console.
+const [W, H] = arg("rh-console") ? [1280, 720] : [512, 1024];
+const onConsole = !!arg("rh-console"), menuRate = () => (onConsole ? Math.min(fps, 40) : fps);   // GTA hardly shows more there
+const over = !!arg("rh-over"), glass = arg("rh-glass") || "512,1024,20,10", monitor = Number(arg("rh-screen")) || 0;   // monitor 0: the fastest
 const data = arg("rh-data");
 if (data) app.setPath("userData", path.join(data, "profile"));   // songs, settings and bests live here
 // Chromium keeps a page's zoom there too. The phone's own screen needs one of a half, and over GTA it came back: the
@@ -47,7 +50,7 @@ let sending = false, next = null, timer = null, sentAt = 0;
 function sendPicture(image) { next = image; pump(); }
 function pump() {
   if (sending || timer || !next) return;
-  const wait = sentAt + (song ? 4 : 1000 / fps - 3) - performance.now();
+  const wait = sentAt + (song ? 4 : 1000 / menuRate() - 3) - performance.now();
   if (wait > 0) { timer = setTimeout(() => { timer = null; pump(); }, wait); return; }
   const pixels = next.toBitmap();                   // BGRA
   next = null; sending = true; sentAt = performance.now();
@@ -113,7 +116,7 @@ async function start() {
     win.webContents.on("render-process-gone", (_e, d) => { console.error(`page around the game gone: ${d.reason}`); app.exit(1); });
     win.webContents.on("console-message", (e) => { if (e.level === "error") console.error(`glass: ${e.message}`); });
     const inside = new Promise((done) => win.webContents.once("did-attach-webview", (_e, guest) => done(guest)));
-    try { await win.loadURL(AROUND + "glass.html"); } catch (e) { console.error(`could not load the page around the game: ${e.message}`); return app.exit(1); }
+    try { await win.loadURL(`${AROUND}glass.html#${glass}`); } catch (e) { console.error(`could not load the page around the game: ${e.message}`); return app.exit(1); }
     page = await inside;
     // GTA has the real keyboard focus. Both pages are told they have it, or keys and menus don't work.
     win.webContents.debugger.attach("1.3");
@@ -132,11 +135,11 @@ async function start() {
   wc.on("render-process-gone", (_e, d) => { console.error(`page gone: ${d.reason}`); app.exit(1); });
   wc.on("console-message", (e) => { if (e.level === "error") console.error(`page: ${e.message}`); });
   // In a song the page looks for GTA's next draw more often. It still draws only once for each.
-  ipcMain.on("song", (_e, on) => { song = !!on; if (!over) wc.setFrameRate(song ? 120 : fps); });
+  ipcMain.on("song", (_e, on) => { song = !!on; if (!over) wc.setFrameRate(song ? 120 : menuRate()); });
   ipcMain.on("menus", (_e, on) => say(`menus ${on ? 1 : 0}`));
   ipcMain.on("pace", (_e, text) => { if (typeof text === "string") say(text.slice(0, 200)); });
   wc.debugger.attach("1.3");
-  if (!over) wc.setFrameRate(fps);
+  if (!over) wc.setFrameRate(menuRate());
   try { await wc.loadURL(HOME); } catch (e) { console.error(`could not load ${HOME}: ${e.message}`); return app.exit(1); }
   await wc.debugger.sendCommand("Emulation.setFocusEmulationEnabled", { enabled: true });   // menus show the selected item
   loaded = true;
@@ -154,7 +157,7 @@ function state() {
   if (over && win) { if (shown) win.showInactive(); else win.hide(); }
   if (!loaded) return;
   const wc = page;
-  if (!over) wc.setFrameRate(song ? 120 : fps);
+  if (!over) wc.setFrameRate(song ? 120 : menuRate());
   wc.setAudioMuted(!shown);
   tell({ kind: "state", shown, lead: offset / 1000, fps, big: over });
   if (over) return;

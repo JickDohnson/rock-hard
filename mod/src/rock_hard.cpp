@@ -1,4 +1,4 @@
-// Rock Hard on the in-game phone. SPDX-License-Identifier: GPL-3.0-or-later
+// Rock Hard on the in-game phone, and on the in-game console. SPDX-License-Identifier: GPL-3.0-or-later
 //
 // Opening the app starts the bundled game (app/rock-hard) as its own program, shows its pictures on the
 // phone and hands it the pad and keyboard. Closing the app gives them back to GTA.
@@ -9,6 +9,9 @@
 #include "glass.h"
 #include "align.h"
 #include "grid.h"
+#include "console.h"
+#include "phone_screen.h"
+#include "console_menu.h"
 #include <algorithm>
 #include <atomic>
 #include <cerrno>
@@ -32,12 +35,12 @@ namespace {
 using Clock = std::chrono::steady_clock;
 using std::chrono::milliseconds;
 constexpr uint32_t W = 512, H = 1024;                 // the phone's screen
-constexpr uint32_t PAD_MENU = 1, PAD_VIEW = 2, PAD_A = 4;
+constexpr uint32_t PAD_MENU = 1, PAD_VIEW = 2, PAD_A = 4, PAD_LEFT = 256, PAD_RIGHT = 512;
 constexpr int OK = 0, UNAVAILABLE = 7;
 constexpr uint64_t STOCK_ICON = 0x59f80cd85776d231;   // only if VISE can't take our picture
 
 const Host* host;
-uint32_t set_offset, set_fps, set_keep, set_nosandbox, set_over, set_over_offset, set_over_fps, set_over_screen, set_over_ahead, set_icon, act_toggle;
+uint32_t set_offset, set_fps, set_keep, set_nosandbox, set_over, set_over_offset, set_over_fps, set_over_screen, set_over_ahead, set_icon, set_console_offset, set_console_over, set_console_place, act_toggle;
 std::atomic<bool> toggle{false}, settings_changed{false};
 
 Utf8 u(const std::string& s) { return {reinterpret_cast<const uint8_t*>(s.data()), s.size()}; }
@@ -47,6 +50,10 @@ void say(const std::string& s, int level = 2) { host->log(host->ctx, uint8_t(lev
 void toast(const std::string& s, uint32_t ms = 5000) { host->toast(host->ctx, u(s), ms); }
 uint64_t now_ns() { timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return uint64_t(t.tv_sec) * 1000000000u + uint64_t(t.tv_nsec); }
 
+Console console;
+PhoneScreen phone_screen;
+ConsoleMenu console_menu;
+
 // ---------------------------------------------------------------- the game's program
 struct Program {
     std::mutex mx;                       // guards socket
@@ -54,13 +61,14 @@ struct Program {
     // Each picture goes on the phone from the reader's thread, as it comes. GTA's scripts tick only about 30
     // times a second, fewer than it draws. PengVIn's layers have a lock of their own and need no title thread.
     std::mutex lay_mx;                   // guards live, and the order of set and clear
-    bool live = false;                   // the app is open: pictures may go on the phone
+    std::atomic<bool> live{false};       // the app is open: pictures may go on the phone
     std::atomic<bool> pictured{false}, refused{false};
     std::atomic<int> pictures{0};
     // In a song every picture says which of GTA's draws it was begun at, and is for the second one after: with
     // GTA keeping the card busy, one in five is not ready for the first. It waits here until its turn.
     uint32_t drawn = 0, held_for = 0, last_for = 0;
     std::vector<uint8_t> held;
+    bool menu_waits = false;
 
     // From opening until the game shows: the loading picture is on the phone. It stands on the colour the glass is found
     // by, so that is done by the time the game is ready, and the bare colour is never seen.
@@ -68,45 +76,54 @@ struct Program {
     std::atomic<int> colour{0};
     void game_shows() { waiting = false; }
 
-    void open_screen() { std::lock_guard l(lay_mx); live = waiting = true; pictured = refused = false; finding = !over; held_for = last_for = 0; }
+    void open_screen() { std::lock_guard l(lay_mx); live = waiting = true; pictured = refused = false; finding = !over && !on_console; held_for = last_for = 0; menu_waits = false; }
     // GTA drew the phone, for the nth time: on with the picture for the next draw. True if this draw had its own.
     bool drew(uint32_t n) {
         std::lock_guard l(lay_mx);
         const bool on_time = last_for && last_for + 2 == n;
         drawn = n;
         if (held_for && live) { last_for = held_for; held_for = 0; put(held); }
+        else if (menu_waits && live) { menu_waits = false; put(held); }
         return on_time;
     }
     void arrived(std::vector<uint8_t>& rgba, uint32_t made_at) {
         std::lock_guard l(lay_mx);
         if (!live) return;
+        if (on_console && !made_at) {                // a menu: the newest, once for each of GTA's draws
+            held.swap(rgba); rgba.resize(held.size()); held_for = last_for = 0; menu_waits = true; waiting = false;
+            return;
+        }
+        menu_waits = false;
+        if (on_console && made_at == last_for) return;    // the same one again, with some number on it drawn anew
         if (made_at && made_at >= drawn && !finding) { held.swap(rgba); rgba.resize(held.size()); held_for = made_at; return; }
         if (made_at && made_at < last_for) return;   // a newer one is on already
         held_for = 0; last_for = made_at;
-        if (!made_at) { plain = rgba; ++plain_number; }
+        if (!made_at && !on_console) { plain = rgba; ++plain_number; }
         if (!finding) { waiting = false; put(rgba); }
     }
-    void put(const std::vector<uint8_t>& rgba) {
-        TextureLayer t{sizeof t, W, H, 0, rgba.data(), rgba.size(), nullptr};
-        if (!host->texture_layers.set(host->texture_layers.ctx, &t)) refused = true;
+    void put(std::vector<uint8_t>& rgba) {           // the console's is swapped for another
+        if (!(on_console ? console.put(rgba) : phone_screen.put(rgba))) refused = true;
         pictured = true; ++pictures;
     }
     // The page writes the draw's number into the last corner as three 2 x 2 blocks (play.js, tagPicture): a mark,
     // the number, the number inverted. Read, then painted over with the row above. 0: not in a song.
-    static uint32_t made_at(std::vector<uint8_t>& p) {
-        const auto at = [&](size_t x) { const uint8_t* c = &p[(size_t(H - 1) * W + x) * 4]; return uint32_t(c[0]) << 16 | uint32_t(c[1]) << 8 | c[2]; };
+    uint32_t made_at(std::vector<uint8_t>& p) const {
+        const uint32_t W = wide, H = high;
+        const int r = on_console ? 2 : 0;
+        const auto at = [&](size_t x) { const uint8_t* c = &p[(size_t(H - 1) * W + x) * 4]; return uint32_t(c[r]) << 16 | uint32_t(c[1]) << 8 | c[2 - r]; };
         const uint32_t n = at(W - 3);
         if (at(W - 5) != 0x5a3c96 || at(W - 1) != (~n & 0xffffff)) return 0;
         for (size_t y = H - 2; y < H; ++y) std::memcpy(&p[(y * W + W - 6) * 4], &p[(size_t(H - 3) * W + W - 6) * 4], 6 * 4);
         return n;
     }
-    void close_screen() { std::lock_guard l(lay_mx); live = false; host->texture_layers.clear(host->texture_layers.ctx, W, H); }
+    void close_screen() { std::lock_guard l(lay_mx); live = false; if (on_console) console.end(); else phone_screen.clear(); }
+    uint64_t draws() const { return on_console ? console.draws() : host->texture_layers.laid(host->texture_layers.ctx, W, H); }   // of the phone, or the console
     // For the pointer in the menus on the phone's own screen: the newest picture, by which the glass is followed, and
     // first a colour in place of it, by which it is found.
     std::atomic<bool> menus{true}, finding{false};
     std::vector<uint8_t> plain;
     std::atomic<uint32_t> plain_number{0};
-    void find(const std::vector<uint8_t>& rgba) { std::lock_guard l(lay_mx); if (live) { finding = true; held_for = 0; if (!waiting) { put(rgba); --pictures; } } }
+    void find(std::vector<uint8_t>& rgba) { std::lock_guard l(lay_mx); if (live) { finding = true; held_for = 0; if (!waiting) { put(rgba); --pictures; } } }
     void found() { std::lock_guard l(lay_mx); if (finding.exchange(false) && live && !plain.empty()) { waiting = false; put(plain); } }
     bool newest(std::vector<uint8_t>& to, uint32_t& number) {
         std::lock_guard l(lay_mx);
@@ -115,15 +132,14 @@ struct Program {
         return true;
     }
 
-    void key(const std::vector<uint8_t>& rgba) {     // the colour the glass is found by, in place of the splash
+    void key(std::vector<uint8_t>& rgba) {     // the colour the glass is found by, in place of the splash
         std::lock_guard l(lay_mx);
         if (live && !waiting) put(rgba);
     }
-    void splash(const std::vector<uint8_t>& rgba) {
+    void splash(std::vector<uint8_t>& rgba) {
         std::lock_guard l(lay_mx);
         if (!live || !waiting) return;
-        TextureLayer t{sizeof t, W, H, 0, rgba.data(), rgba.size(), nullptr};
-        if (!host->texture_layers.set(host->texture_layers.ctx, &t)) refused = true;
+        if (!(on_console ? console.put(rgba) : phone_screen.put(rgba))) refused = true;
     }
     std::thread reader;
     std::atomic<bool> alive{false}, booted{false}, sandbox{false}, unpacked{false}, exit_pressed{false};
@@ -135,13 +151,32 @@ struct Program {
     }
 
     // The program is started for one of two places. Over GTA: drawn on top of the game, just where the phone's
-    // glass is in the picture, at the monitor's speed. Otherwise the phone's own screen, at GTA's.
-    bool over = false;
-    static bool over_wanted() { return host->config.get_bool(host->config.ctx, set_over); }
+    // glass is in the picture, at the monitor's speed. Otherwise the phone's own screen, at GTA's, or the console's: that
+    // is as the phone's own, but wide.
+    bool over = false, on_console = false;
+    bool lost_console = false;                       // over GTA didn't work there: its own screen, until GTA ends
+    uint32_t wide = W, high = H;                      // the program's pictures, and what is laid
+    // Over GTA, the page, and in its pixels where on the glass the colour begins and the page ends. The console's stands
+    // still, so the page can go nearly to its edge.
+    struct Place { double w, h, rim, edge; };
+    static constexpr Place PHONE{512, 1024, 20, 10}, SCREEN{1600, 900, 15, 3};
+    Place place = PHONE;
+    bool over_wanted(bool for_console) const { return host->config.get_bool(host->config.ctx, for_console ? set_console_over : set_over) && !(for_console && lost_console); }
+    bool fits(bool for_console) const { return on_console == for_console && over == over_wanted(for_console); }
+    // A flat colour with the black rim around it, as it is laid.
+    void ground(std::vector<uint8_t>& px, const uint8_t (&rgb)[3]) const {
+        const uint32_t rx = uint32_t(std::lround(place.rim * wide / place.w)), ry = uint32_t(std::lround(place.rim * high / place.h));
+        px.assign(size_t(wide) * high * 4, 0);
+        for (uint32_t y = 0; y < high; ++y) for (uint32_t x = 0; x < wide; ++x) {
+            uint8_t* p = &px[(size_t(y) * wide + x) * 4]; p[3] = 255;
+            if (x >= rx && x < wide - rx && y >= ry && y < high - ry) for (int c = 0; c < 3; ++c) p[c] = rgb[on_console ? 2 - c : c];     // the console's is BGRA
+        }
+    }
 
-    bool start() {
+    bool start(bool for_console) {
         stop();
-        over = over_wanted();
+        on_console = for_console; over = over_wanted(on_console); place = on_console ? SCREEN : PHONE;
+        wide = on_console ? Console::W : W; high = on_console ? Console::H : H;
         const std::string dir = str(host->mod_dir) + "/app", exe = dir + "/rock-hard", data = "--rh-data=" + str(host->data_dir);
         chmod(exe.c_str(), 0755);        // unpacking may have lost it
         chmod((dir + "/chrome_crashpad_handler").c_str(), 0755);
@@ -151,6 +186,9 @@ struct Program {
         if (host->config.get_bool(host->config.ctx, set_nosandbox)) argv.push_back("--no-sandbox");
         const std::string pid = "--rh-pid=" + std::to_string(getpid()), starter = dir + "/over", screen = "--rh-screen=" + std::to_string(host->config.get_int(host->config.ctx, set_over_screen));
         if (over) { chmod(starter.c_str(), 0755); argv[0] = starter.c_str(); argv.push_back("--rh-over=1"); argv.push_back(screen.c_str()); argv.push_back(pid.c_str()); }
+        char glass[60]; std::snprintf(glass, sizeof glass, "--rh-glass=%.0f,%.0f,%.0f,%.0f", place.w, place.h, place.rim, place.edge);
+        if (over) argv.push_back(glass);
+        else if (on_console) argv.push_back("--rh-console=1");
         // On Wayland, Electron ignores the hidden window's double sharpness and draws at half size. It has to be
         // on the command line: set from main.js it comes too late and the graphics process crashes.
         if (const char* x11 = std::getenv("DISPLAY"); !over && x11 && *x11) argv.push_back("--ozone-platform=x11");
@@ -197,7 +235,7 @@ private:
     // Pictures: "RHFR", width, height, bytes, then the bytes as BGRA, top row first.
     void read_all(int pictures, int out, int err) {
         std::string text[2];
-        std::vector<uint8_t> bgra(size_t(W) * H * 4), rgba(bgra.size());
+        std::vector<uint8_t> bgra(size_t(wide) * high * 4), rgba(on_console ? 0 : bgra.size());
         uint8_t head[16];
         size_t have = 0;
         pollfd p[3] = {{pictures, POLLIN, 0}, {out, POLLIN, 0}, {err, POLLIN, 0}};
@@ -222,10 +260,15 @@ private:
             if (heading && have == sizeof head) {
                 uint32_t h[3];
                 std::memcpy(h, head + 4, sizeof h);
-                if (std::memcmp(head, "RHFR", 4) || h[0] != W || h[1] != H || h[2] != bgra.size()) { say("the game sent a bad picture", 0); break; }
+                if (std::memcmp(head, "RHFR", 4) || h[0] != wide || h[1] != high || h[2] != bgra.size()) { say("the game sent a bad picture", 0); break; }
             }
             if (have < sizeof head + bgra.size()) continue;
             have = 0;
+            if (on_console) {                        // stays as it is: Console wants it so
+                const uint32_t n = made_at(bgra);
+                arrived(bgra, n); bgra.resize(size_t(wide) * high * 4);
+                continue;
+            }
             for (size_t i = 0; i < bgra.size(); i += 4) { rgba[i] = bgra[i + 2]; rgba[i + 1] = bgra[i + 1]; rgba[i + 2] = bgra[i]; rgba[i + 3] = 255; }
             arrived(rgba, made_at(rgba));
         }
@@ -251,14 +294,14 @@ struct Beat {
             double at = 0, period = 0, last = 0;     // ns
             while (on) {
                 std::this_thread::sleep_for(std::chrono::microseconds(700));
-                const uint64_t n = host->texture_layers.laid(host->texture_layers.ctx, W, H);
+                const uint64_t n = game.draws();
                 if (n == laid) continue;
+                const double now = double(now_ns()), gap = now - last;           // before a picture is laid, which takes a while
                 const bool known = laid && n > laid;
                 laid = n;
-                if (!known) continue;
+                if (!known) { last = now; continue; }
                 const uint32_t number = uint32_t(++draws) & 0xffffff;
                 if (game.drew(number)) ++on_time;
-                const double now = double(now_ns()), gap = now - last;
                 last = now;
                 if (gap > 2e8) { at = now; period = 0; continue; }             // GTA stood still: start over
                 period = period ? period + 0.05 * (gap - period) : gap;
@@ -275,7 +318,7 @@ struct Beat {
 // Lays a plain colour with a black rim on the phone, reads back every frame GTA shows, finds the colour in it and
 // tells the app where: "glass <eight numbers: the coloured part's corners> <frame's width> <height> <ns>".
 // Sway, walking and cars all come out in that. The app draws there, over GTA (app/glass.js).
-constexpr uint32_t RIM = 20;                         // as in app/glass.js
+constexpr uint32_t RIM = uint32_t(Program::PHONE.rim);
 struct Track {
     std::thread thread;
     std::atomic<bool> on{false};
@@ -296,11 +339,8 @@ struct Track {
     int good = 0;
     static void lay(int k) {
         game.colour = k;
-        std::vector<uint8_t> px(size_t(W) * H * 4, 0);
-        for (uint32_t y = 0; y < H; ++y) for (uint32_t x = 0; x < W; ++x) {
-            uint8_t* p = &px[(size_t(y) * W + x) * 4]; p[3] = 255;
-            if (x >= RIM && x < W - RIM && y >= RIM && y < H - RIM) std::memcpy(p, KEYS[k], 3);
-        }
+        std::vector<uint8_t> px;
+        game.ground(px, KEYS[k]);
         game.key(px);
     }
     // Glare adds grey, so it is the differences that hold: at least 35 more blue than the rest in what was recorded.
@@ -380,13 +420,16 @@ struct Track {
         Point was[4]; uint64_t before = 0;
         auto last_found = Clock::now(), drawn_at = last_found;
         uint64_t drawn = 0; bool away = false;
+        auto moved_at = Clock::now(); Point rest[4];
         Frames in;
         lay(k);
         while (on) {
             // The phone isn't drawn any more: put away, or a menu of GTA's is over it. The game goes with it at once.
-            if (const uint64_t n = host->texture_layers.laid(host->texture_layers.ctx, W, H); n != drawn) { drawn = n; drawn_at = Clock::now(); away = false; }
+            if (const uint64_t n = game.draws(); n != drawn) { drawn = n; drawn_at = Clock::now(); away = false; }
             else if (!away && ever && Clock::now() - drawn_at > milliseconds(300)) { away = true; game.send("glass gone\n"); }
-            if (!in.next(3, ever ? 100 : 30)) continue;
+            // The console's screen hardly ever moves. While it doesn't, a look now and then is enough.
+            const bool still = game.on_console && ever && Clock::now() - moved_at > milliseconds(700);
+            if (!in.next(still ? 60 : 3, ever ? 100 : 30)) continue;
             if (away) { last_found = Clock::now(); continue; }
             const uint64_t ns = now_ns();
             ++frames;
@@ -409,23 +452,25 @@ struct Track {
                 // At first each colour gets half a second. Later it was fine, so something is just in the way.
                 if (Clock::now() - last_found > milliseconds(ever ? 2500 : 500)) {
                     last_found = Clock::now() - milliseconds(ever ? 1700 : 0); k = (k + 1) % COLOURS; lay(k);
-                    if (++tried == COLOURS && !told) { say(t0_now() + "the phone's glass isn't found in any colour"); told = true; }
+                    if (++tried == COLOURS && !told) { say(t0_now() + (game.on_console ? "the console's screen" : "the phone's glass") + " isn't found in any colour"); told = true; }
                 }
                 continue;
             }
             Point c[4]; for (int i = 0; i < 4; ++i) c[i] = {g.corner[i].x + in.f.x, g.corner[i].y + in.f.y};
-            if (!ever || told || k != good) say(t0_now() + "found the phone's glass, colour " + std::to_string(k));
+            if (!ever || told || k != good) say(t0_now() + (game.on_console ? "found the console's screen, colour " : "found the phone's glass, colour ") + std::to_string(k) + ": " + std::to_string(int(c[0].x)) + "," + std::to_string(int(c[0].y)) + " to " + std::to_string(int(c[2].x)) + "," + std::to_string(int(c[2].y)) + " of " + std::to_string(in.full_w) + " x " + std::to_string(in.full_h));
             missed = tried = 0; ++found; told = false; ever = true; good = k; last_found = Clock::now();
             if (const double dt = double(ns - before) / 1e9; before && dt < 0.2 && dt > 0.005)
                 for (int i = 0; i < 4; ++i) fastest = std::max<int>(fastest, int(std::hypot(c[i].x - was[i].x, c[i].y - was[i].y) / dt));
             before = ns; std::copy(c, c + 4, was);
+            for (int i = 0; i < 4; ++i) if (std::hypot(c[i].x - rest[i].x, c[i].y - rest[i].y) > 0.8) { std::copy(c, c + 4, rest); moved_at = last_found; break; }
             char line[260]; int n = std::snprintf(line, sizeof line, "glass");
             for (const Point& p : c) n += std::snprintf(line + n, sizeof line - size_t(n), " %.2f %.2f", p.x, p.y);
             std::snprintf(line + n, sizeof line - size_t(n), " %u %u %llu\n", in.full_w, in.full_h, static_cast<unsigned long long>(ns));
             game.send(line);
             if (game.booted && !told_at) told_at = now_ms();
-            const auto u = [](double t, double size) { return (t - 10) * size / (size - 20); };    // as in glass.js
-            aim_at(c, u(RIM, W), u(RIM, H), u(W - RIM, W), u(H - RIM, H), in);
+            const Program::Place& g0 = game.place;
+            const auto u = [&](double t, double size) { return (t - g0.edge) * size / (size - 2 * g0.edge); };    // as in glass.js
+            aim_at(c, u(g0.rim, g0.w), u(g0.rim, g0.h), u(g0.w - g0.rim, g0.w), u(g0.h - g0.rim, g0.h), in);
             in.only(c);
         }
     }
@@ -504,7 +549,7 @@ struct Track {
         std::lock_guard l(aim_mx);
         if (!aim.ok || Clock::now() - aimed > milliseconds(700)) return false;
         to = aim(x * aim_w, y * aim_h);
-        return to.x >= 0 && to.y >= 0 && to.x < W && to.y < H;
+        return to.x >= 0 && to.y >= 0 && to.x < game.place.w && to.y < game.place.h;
     }
     static std::string t0_now() {
         char t[16]; const std::time_t c = std::time(nullptr); std::tm tm{}; localtime_r(&c, &tm);
@@ -545,8 +590,15 @@ struct Controls {
             const uint32_t pressed = raw & ~before;
             before = raw;
             if (pressed & PAD_A && grid.picked()) { grid.pick(); latch |= PAD_A; }
+            if (console_menu.showing()) {            // or in the console's menu
+                const bool moving = raw & (PAD_LEFT | PAD_RIGHT) || std::fabs(p->left_x) > 0.4f;
+                if (console_menu.waiting()) { p->buttons &= ~(PAD_LEFT | PAD_RIGHT); p->left_x = 0; }
+                else if (moving) console_menu.moved();
+                if (pressed & PAD_A && !console_menu.press(true)) latch |= PAD_A;
+            }
             latch &= raw;
             p->buttons &= ~latch;
+            if (console_menu.gives_pad()) p->buttons |= PAD_A;
             if (sticks_latched) {
                 const auto off = [](float v) { return std::fabs(v) < 0.25f; };
                 if (off(p->left_x) && off(p->left_y) && off(p->right_x) && off(p->right_y) && p->left_trigger < 0.1f && p->right_trigger < 0.1f) sticks_latched = false;
@@ -580,6 +632,10 @@ struct Controls {
         if (!ours) {
             if (app_down[vk]) { if (!down) app_down[vk] = false; return true; }
             if (down && !title_down[vk] && vk == 0x0D && grid.picked()) { grid.pick(); app_down[vk] = true; return true; }    // Enter, as A
+            if (down && !title_down[vk] && console_menu.showing()) {
+                if (vk == 0x25 || vk == 0x27 || vk == 'A' || vk == 'D') { if (console_menu.waiting()) { app_down[vk] = true; return true; } console_menu.moved(); }
+                if (vk == 0x0D && !console_menu.press(false)) { app_down[vk] = true; return true; }
+            }
             title_down[vk] = down;
             return false;
         }
@@ -692,7 +748,8 @@ private:
 
 // ---------------------------------------------------------------- the app
 struct App {
-    bool open = false, phone_seen = false, away = false;
+    bool open = false, phone_seen = false, away = false, hinted = false;
+    int64_t unfound = 0;                             // since when, ms
     Clock::time_point focused_at{};
     std::vector<uint8_t> screen;
     Clock::time_point opened_at{}, closed_at{}, seen{}, splash_at{};
@@ -715,9 +772,9 @@ struct App {
         }
         const int pictures = game.pictures, draws = beat.draws, on_time = beat.on_time;
         char line[200];
-        std::snprintf(line, sizeof line, "%s%s: %.0f script ticks, %.0f pictures, phone drawn %.0f times a second, %.0f of them with their own picture", t0().c_str(), what, ticks / s,
-                      (pictures - pictures_noted) / s, (draws - draws_noted) / s, (on_time - on_time_noted) / s);
-        say(line);
+        std::snprintf(line, sizeof line, "%s%s: %.0f script ticks, %.0f pictures, %s drawn %.0f times a second, %.0f of them with their own picture", t0().c_str(), what, ticks / s,
+                      (pictures - pictures_noted) / s, game.on_console ? "console" : "phone", (draws - draws_noted) / s, (on_time - on_time_noted) / s);
+        say(line + (game.on_console && open ? ", " + std::to_string(int(std::lround(console.sent_since() / s))) + " MiB a second to the card" : std::string()));
         noted_at = now; ticks = 0; pictures_noted = pictures; draws_noted = draws; on_time_noted = on_time;
     }
     // Every ten seconds while open, and for twenty after closing.
@@ -731,16 +788,17 @@ struct App {
 
     void send_settings() const {
         const auto get = [](uint32_t id) { return host->config.get_int(host->config.ctx, id); };
-        game.send("set " + std::to_string(get(game.over ? set_over_offset : set_offset)) + " " + std::to_string(get(game.over ? set_over_fps : set_fps)) + " " + std::to_string(get(set_over_ahead)) + "\n");
+        game.send("set " + std::to_string(get(game.over ? set_over_offset : game.on_console ? set_console_offset : set_offset)) + " " + std::to_string(get(game.over ? set_over_fps : set_fps)) + " " + std::to_string(get(set_over_ahead)) + "\n");
     }
 
-    void start() {
-        if (game.alive && game.over != Program::over_wanted()) game.stop();     // the setting was changed
-        if (!game.alive && !game.start()) return;
+    void start(bool on_console) {
+        if (game.alive && !game.fits(on_console)) game.stop();                  // the other screen, or the setting was changed
+        if (!game.alive && !game.start(on_console)) return;
         open = true; phone_seen = false; away = false;
         note("before opening");
         opened_at = seen = Clock::now(); splash_at = {};
-        laid = host->texture_layers.laid(host->texture_layers.ctx, W, H);
+        if (on_console) console.begin();
+        laid = game.draws();
         game.open_screen();
         if (!game.over) beat.start();
         focused_at = Clock::now();
@@ -748,18 +806,19 @@ struct App {
         send_settings();
         game.send("show\n");
         controls.take();
-        tile.hold(true);
+        if (!on_console) tile.hold(true);
     }
     void close() {
         if (!open) return;
         note("open, until now");
+        if (!game.on_console && game.pictured && !phone_screen.painted()) say("PengVIn's screens don't see the phone, so its picture was laid the old way, which takes much of the card's memory", 1);
         open = false; after_close = 2;
         controls.give_back();
         game.send("hide\n");
         beat.stop(); track.stop();
         show_pointer(false);
         game.close_screen();
-        tile.hold(false);
+        if (!game.on_console) tile.hold(false);
         closed_at = Clock::now();
     }
 
@@ -768,20 +827,17 @@ struct App {
     }
 
     void splash(double t) {              // five frets lighting up in turn while the game loads
-        screen.assign(size_t(W) * H * 4, 0);
-        const uint8_t* ground = Track::KEYS[game.colour];                          // with its black rim: see Track::lay
-        for (uint32_t y = 0; y < H; ++y) for (uint32_t x = 0; x < W; ++x) {
-            uint8_t* p = &screen[(size_t(y) * W + x) * 4]; p[3] = 255;
-            if (x >= RIM && x < W - RIM && y >= RIM && y < H - RIM) std::memcpy(p, ground, 3);
-        }
+        const uint32_t W = game.wide, H = game.high;
+        constexpr uint8_t night[3] = {8, 10, 20};
+        game.ground(screen, game.on_console && !game.over ? night : Track::KEYS[game.colour]);       // the colour it is found by
         constexpr uint8_t colour[5][3] = {{46, 232, 74}, {255, 52, 52}, {255, 210, 31}, {44, 123, 255}, {255, 138, 20}};
         for (int k = 0; k < 5; ++k) {
             const double glow = 0.3 + 0.7 * std::pow(std::max(0.0, std::cos(t * 5 - k * 0.8)), 3);
-            const int cx = 96 + k * 80, cy = 512, r = 28;
+            const int cx = int(W) / 2 + (k - 2) * 80, cy = int(H) / 2, r = 28;
             for (int y = -r; y <= r; ++y)
                 for (int x = -r; x <= r; ++x)
                     if (x * x + y * y <= r * r)
-                        for (int c = 0; c < 3; ++c) screen[(size_t(cy + y) * W + size_t(cx + x)) * 4 + size_t(c)] = uint8_t(colour[k][c] * glow);
+                        for (int c = 0; c < 3; ++c) screen[(size_t(cy + y) * W + size_t(cx + x)) * 4 + size_t(game.on_console ? 2 - c : c)] = uint8_t(colour[k][c] * glow);
         }
     }
 
@@ -789,9 +845,12 @@ struct App {
         const auto now = Clock::now();
         count(now);
         if (player_ready && !grid.trouble.empty()) { toast(grid.trouble, 9000); grid.trouble.clear(); }
+        const bool from_menu = console_menu.tick(int(host->config.get_choice(host->config.ctx, set_console_place)) - 1, !open);
         const bool from_grid = grid.tick(!open), tapped = tile.opened() || from_grid, key = toggle.exchange(false);
         if (!open) {
-            if ((tapped || key) && player_ready) start();
+            const bool there = console.on();
+            if (there && !hinted && player_ready) { hinted = true; toast(host->config.get_choice(host->config.ctx, set_console_place) ? "Rock Hard is among the console's games. F8 opens it too." : "Press F8 to play Rock Hard on the console.", 6000); say("the console is on"); }
+            if ((tapped || key || from_menu) && player_ready) start(!tapped && (there || from_menu));
             else if (game.alive && now - closed_at > std::chrono::minutes(host->config.get_int(host->config.ctx, set_keep))) { say("quitting the game: not used for a while"); game.stop(); }
             return;
         }
@@ -809,28 +868,38 @@ struct App {
             if (gone != away) { away = gone; game.send(away ? "hide\n" : "show\n"); }
             if (away) seen = now;                    // GTA may not draw the phone meanwhile
         }
-        if (!track.on) track.start();
+        if (!track.on && (game.over || !game.on_console)) track.start();
+        // Over GTA, but the console's screen isn't found: on that itself, then.
+        if (game.on_console && game.over && game.booted && !track.told_at && !away) {
+            if (!unfound) unfound = Track::now_ms();
+            else if (Track::now_ms() - unfound > 7000) {
+                say("the console's screen wasn't found, so Rock Hard goes on that itself"); toast("Rock Hard can't follow the TV here, so it plays on the TV's own screen.", 6000);
+                game.lost_console = true; close(); return start(true);
+            }
+        } else unfound = 0;
         // Over GTA the game covers the loading picture as soon as it is told where. A moment later that can go.
         if (game.over && game.waiting && game.booted && track.told_at && Track::now_ms() - track.told_at > 350) { game.game_shows(); Track::lay(game.colour); }
-        show_pointer(game.booted && game.menus && !away);
+        show_pointer(game.booted && game.menus && !away && (game.over || !game.on_console));
+        if (game.on_console && !console.follow()) game.refused = true;
 
-        // Closed when the phone is put away. VISE says so at once; without it, the screen is no longer drawn.
-        const int phone = tile.phone_open();
+        // Closed when the phone is put away, or the console turned off. VISE says so of the phone at once; without it, the
+        // screen is no longer drawn.
+        const int phone = game.on_console ? -1 : tile.phone_open();
         if (phone == 1) phone_seen = true;
         if (phone == 0 && phone_seen) return close();
-        const uint64_t n = host->texture_layers.laid(host->texture_layers.ctx, W, H);
+        const uint64_t n = game.draws();
         if (n != laid) { laid = n; seen = now; phone_seen = true; }
         if (phone < 0 && now - seen > milliseconds(phone_seen ? 1500 : 3000)) {
-            if (!phone_seen) toast("Take out your phone first, then open Rock Hard.");
+            if (!phone_seen) toast("Take out your phone or turn on the console first, then open Rock Hard.");
             return close();
         }
 
-        if (game.waiting && now - splash_at > milliseconds(33)) {
+        if (game.waiting && now - splash_at > milliseconds(game.on_console ? 66 : 33)) {
             splash_at = now;
             splash(std::chrono::duration<double>(now - opened_at).count());
             game.splash(screen);
         }
-        if (game.refused) { say("PengVIn refused the phone picture", 0); close(); }
+        if (game.refused) { say("PengVIn refused the picture", 0); close(); }
     }
 } app;
 }  // namespace
@@ -841,13 +910,13 @@ extern "C" __attribute__((visibility("default"))) bool pengvin_mod_entry(const H
     const auto changed = [](uintptr_t, uint32_t, int64_t) { settings_changed = true; };
     set_offset = h->config.register_int(h->config.ctx, u("video_offset_ms"), u("Phone's own screen: picture delay (ms)"),
         u("Raise it if notes reach the frets after you hear them."), 50, 0, 250, 5, changed, 0);
-    set_fps = h->config.register_int(h->config.ctx, u("fps"), u("Phone's own screen: frame rate"), u("Lower it if GTA slows down."), 60, 20, 60, 10, changed, 0);
+    set_fps = h->config.register_int(h->config.ctx, u("fps"), u("Phone's own screen, and the console: frame rate"), u("Lower it if GTA slows down."), 60, 20, 60, 10, changed, 0);
     set_keep = h->config.register_int(h->config.ctx, u("keep_minutes"), u("Keep ready (minutes)"),
         u("How long Rock Hard stays loaded after you close it. 0 quits at once."), 5, 0, 60, 1, changed, 0);
     set_nosandbox = h->config.register_bool(h->config.ctx, u("no_sandbox"), u("Run without browser sandbox"),
         u("Only if Rock Hard won't start on your system. Less protection if a downloaded song file is malicious."), false, [](uintptr_t, uint32_t, bool) {}, 0);
-    set_over = h->config.register_bool(h->config.ctx, u("window"), u("Show over GTA"),
-        u("On the phone at your monitor's speed, following it as it moves. Off: on the phone's own screen, at GTA's frame rate."), true, [](uintptr_t, uint32_t, bool) {}, 0);
+    set_over = h->config.register_bool(h->config.ctx, u("window"), u("On the phone: show over GTA"),
+        u("At your monitor's speed, following the phone as it moves. Off: on the phone's own screen, at GTA's frame rate."), true, [](uintptr_t, uint32_t, bool) {}, 0);
     set_over_fps = h->config.register_int(h->config.ctx, u("window_fps"), u("Over GTA: frame rate"), u("The most it draws. Lower it if GTA slows down."), 165, 30, 240, 15, changed, 0);
     set_over_offset = h->config.register_int(h->config.ctx, u("window_offset_ms"), u("Over GTA: picture delay (ms)"),
         u("Raise it if notes reach the frets after you hear them."), 15, 0, 250, 5, changed, 0);
@@ -855,13 +924,24 @@ extern "C" __attribute__((visibility("default"))) bool pengvin_mod_entry(const H
     set_over_screen = h->config.register_int(h->config.ctx, u("window_monitor"), u("Over GTA: monitor"), u("Not needed on KDE, where it follows GTA's window. The one GTA fills, 0 is your fastest. Changes the next time Rock Hard starts."), 0, 0, 6, 1, [](uintptr_t, uint32_t, int64_t) {}, 0);
     set_icon = h->config.register_bool(h->config.ctx, u("icon"), u("Icon on the phone"),
         u("Rock Hard among the phone's apps. VISE's way where VISE is, its own otherwise. Changes the next time GTA starts."), true, [](uintptr_t, uint32_t, bool on) { if (on) grid.again(); }, 0);
+    set_console_offset = h->config.register_int(h->config.ctx, u("console_offset_ms"), u("On the console's own screen: picture delay (ms)"),
+        u("Raise it if notes reach the frets after you hear them."), 50, 0, 250, 5, changed, 0);
+    set_console_over = h->config.register_bool(h->config.ctx, u("console_window"), u("On the console: show over GTA"),
+        u("Over the TV at your monitor's speed. Off: on the TV's own screen, at GTA's frame rate."), true, [](uintptr_t, uint32_t, bool on) { if (on) game.lost_console = false; }, 0);
+    const Utf8 places[] = {u("Off"), u("Instead of Street Trash III"), u("Instead of Time Jackers"), u("Instead of Tenebrae Lux")};
+    set_console_place = h->config.register_choice(h->config.ctx, u("console_menu"), u("In the console's games"),
+        u("Where Rock Hard is in the in-game console's menu. The game in its place can't be opened meanwhile."), places, 4, 3, [](uintptr_t, uint32_t, uint32_t) {}, 0);
     ActionDesc a{};
     a.size = sizeof a;
-    a.id = u("toggle"); a.label = u("Open or close Rock Hard"); a.description = u("With the phone out.");
+    a.id = u("toggle"); a.label = u("Open or close Rock Hard"); a.description = u("With the phone out, or the in-game console on.");
     a.default_key = {0x77, 0};           // F8
     a.consume = true;
     a.callback = [](uintptr_t, uint32_t) { toggle = true; };
     act_toggle = h->actions.register_action(h->actions.ctx, &a);
+    console_menu.start(h, str(h->mod_dir), str(h->data_dir), [](const std::string& s) { say(s); });
+    phone_screen.start(h);
+    if (!console.start(h)) say("the in-game console's screen can't be used with this PengVIn", 1);
+    else if (!console.pieces()) say("PengVIn has no room for the console's screen in pieces, so it is laid whole, which costs more");
     tile.look();
     if (h->config.get_bool(h->config.ctx, set_icon)) grid.start(h, [](const std::string& s) { say(s); }, [] { return tile.api.load() != 0; });
 
@@ -869,7 +949,7 @@ extern "C" __attribute__((visibility("default"))) bool pengvin_mod_entry(const H
     c->on_key = [](uintptr_t, uint8_t vk, bool down, uint16_t repeats, uint8_t mods) { return controls.key(vk, down, repeats, mods); };
     c->on_mouse = [](uintptr_t, uint8_t buttons, int32_t, int32_t, int32_t wheel) { return controls.mouse(buttons, wheel); };
     c->on_gamepad = [](uintptr_t, uint32_t slot, bool connected, Pad* p) -> uint32_t { if (p) controls.pad(slot, connected, p); return 0; };
-    c->shutdown = [](uintptr_t) { controls.give_back(); app.show_pointer(false); beat.stop(); track.stop(); game.stop(); grid.stop(); };
+    c->shutdown = [](uintptr_t) { controls.give_back(); app.show_pointer(false); beat.stop(); track.stop(); game.stop(); grid.stop(); console.stop(); console_menu.stop(); phone_screen.stop(); };
     say("loaded");
     return true;
 }

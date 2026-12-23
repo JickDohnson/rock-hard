@@ -180,6 +180,7 @@ const BTN_OF_ACTION = { green: "green", red: "red", yellow: "yellow", blue: "blu
   strumUp: "up", strumDown: "down", starPower: "sp", pause: "start" };
 
 function press(b) {
+  document.documentElement.classList.add("resting");   // the mouse: what it is over isn't lit until it moves again
   if (picker.open) { pickerInput(b); return; }
   if (adv.open) { advInput(b); return; }
   const songs = current === "songs";
@@ -263,6 +264,7 @@ addEventListener("keyup", (e) => {
 // The mouse: what it is over gets the focus, so there is one thing lit, not two. Tabs open when they get it, so those
 // wait for a click. The right button goes back. No window can open for a list or a colour, so a click steps through.
 addEventListener("pointermove", (e) => {
+  if (e.pointerType === "mouse" && (e.movementX || e.movementY)) document.documentElement.classList.remove("resting");
   if (e.pointerType !== "mouse" || (!e.movementX && !e.movementY) || e.buttons || picker.open || capture || calibrating) return;
   const el = e.target.closest?.("[data-nav]") || e.target.closest?.(".set")?.querySelector("[data-nav]");
   if (el && el !== document.activeElement && !el.matches(".tab, .srctab, .list, input[type=search], input[type=text]") && document.activeElement?.type !== "text" && navEls().includes(el)) el.focus({ preventScroll: true });
@@ -271,7 +273,7 @@ addEventListener("pointerdown", (e) => {
   if (e.pointerType !== "mouse") return;
   if (loadingSongs) { e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (capture) { finishCapture(undefined); e.preventDefault(); return; }
-  if (e.button === 2) { e.preventDefault(); if (current && current !== "loading") press("back"); }
+  if (e.button === 2) { e.preventDefault(); if (current && current !== "loading") { press("back"); document.documentElement.classList.remove("resting"); } }
 }, true);
 addEventListener("mousedown", (e) => {
   const el = e.target;

@@ -1,10 +1,12 @@
 // The game on the phone's glass. This page covers GTA and is see-through, and the game in it is bent to where the
 // mod finds the glass in GTA's picture. It is found once a GTA frame, a little late, so in between and ahead of
 // time it goes on the way it was moving. The mod lays a colour with a black rim on the glass itself, the game
-// ends in the middle of that rim, and a small misfit is black on black.
-const RIM = 20, EDGE = 10, W = 512, H = 1024;               // of the glass's 512 x 1024. RIM as in rock_hard.cpp
+// ends within that rim, and a small misfit is black on black. The in-game console's screen is done the same way.
+// The page's size, and in its pixels where on the glass the colour begins and the game ends: from the mod, by main.js.
+const [W, H, RIM, EDGE] = location.hash.slice(1).split(",").map(Number);
 const KEEP = 1500;                                          // ms: how long to go on without news
 const game = document.getElementById("game");
+game.style.width = `${W}px`; game.style.height = `${H}px`;
 const u = (t, size) => (t - EDGE) * size / (size - 2 * EDGE);  // from the glass to the game's own pixels
 const X0 = u(RIM, W), X1 = u(W - RIM, W), Y0 = u(RIM, H), Y1 = u(H - RIM, H);
 
