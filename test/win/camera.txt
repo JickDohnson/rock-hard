@@ -9,7 +9,7 @@ wait 200
 raw moves
 click 1
 wait 150
-press 77
+press 21
 log started the game
 log TEST menu
 wait 500
@@ -22,7 +22,7 @@ wait 200
 nudge -15
 wait 200
 raw still
-press 77
+press 21
 wait 700
 raw from here
 nudge 12

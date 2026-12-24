@@ -230,7 +230,7 @@ int main(int argc, char** argv) {
     h.config.set_int = [](uintptr_t, uint32_t id, int64_t v) { return set(id, v); };
     h.config.set_bool = [](uintptr_t, uint32_t id, bool v) { return set(id, v); };
     h.config.set_choice = [](uintptr_t, uint32_t id, uint32_t v) { assert(id == 77 && v < 4); place = v; return true; };
-    h.actions_ext.get_binding = [](uintptr_t, uint32_t, KeyChord* k, PadChord*) { *k = {0x77, 0}; return true; };
+    h.actions_ext.get_binding = [](uintptr_t, uint32_t, KeyChord* k, PadChord*) { *k = {0x21, 0}; return true; };
     // The frame GTA shows: a wall, and the phone's screen on it, swaying.
     h.frames.last_extent = [](uintptr_t, uint32_t* w, uint32_t* hh) { *w = 1920; *hh = 1080; return true; };
     h.frames.request = [](uintptr_t, uint32_t, bool has, const uint32_t (*r)[4]) { std::lock_guard g(phone_mx); if (asked) return; asked = 1; part = has; if (has) std::memcpy(rect, *r, sizeof rect); asked_at = std::chrono::steady_clock::now(); };
@@ -369,7 +369,7 @@ int main(int argc, char** argv) {
     struct Ends { ~Ends() { fake_console::stop = true; fake_console::reads.join(); } } ends;
     if (fake_console::in_frame()) {                // over GTA, on the console's screen
         using namespace fake_console;
-        phone_out = false; frames(20); on = true; until([] { return logged("F8 opens it too"); }, 3);
+        phone_out = false; frames(20); on = true; until([] { return logged("Page Up opens it too"); }, 3);
         if (std::getenv("RH_HIDDEN")) {
             hidden = true; on_toggle(0, 1); const pid_t first = (frames(5), child);
             CHECK("screen: not found, so on the TV's own", until([] { return logged("TOAST Rock Hard can't follow the TV"); }, 40));

@@ -285,7 +285,7 @@ public:
         if (!load(path(h->mod_dir, "/icon.rgba"), icon, 256 * 256 * 4) || !load(path(h->mod_dir, "/label.rgba"), label, size_t(LABEL_W * LABEL_H) * 4)) return say("no icon on the phone: its pictures are missing");
         mark = path(h->data_dir, "/adding-the-icon");
         // Still there from the last time: GTA ended within seconds of an app being added.
-        if (is_there(mark)) { trouble = "Rock Hard's phone icon is off: GTA closed right after it was added last time. F8 still works. To try again, turn Icon on the phone off and on."; return say("no icon on the phone: GTA ended right after it was added the last time"); }
+        if (is_there(mark)) { trouble = "Rock Hard's phone icon is off: GTA closed right after it was added last time. Page Up still works. To try again, turn Icon on the phone off and on."; return say("no icon on the phone: GTA ended right after it was added the last time"); }
         for (const Function& f : FUNCTION) { uint8_t b[21]{}; if (!image || !read(image + f.at, b, f.length) || std::memcmp(b, f.begins, f.length)) return say("no icon on the phone: this isn't the game version it is made for"); }
         if (!h->native_watch.watch) return;
         for (const uint64_t hash : {OPEN, CLOSE, CLEARED, TEXT, PEEK}) {

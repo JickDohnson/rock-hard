@@ -1,7 +1,7 @@
 log ready
 phone 1
 wait 1000
-press 77
+press 21
 log started the game
 log TEST menu
 wait 1000
@@ -23,5 +23,5 @@ wait 14000
 fps
 wait 9000
 fps
-press 77
+press 21
 wait 1500

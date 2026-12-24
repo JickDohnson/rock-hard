@@ -2,8 +2,8 @@ log ready
 phone 1
 wait 1000
 gta from here
-down 77
-up 77
+down 21
+up 21
 log started the game
 log TEST menu
 wait 3000

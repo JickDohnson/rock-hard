@@ -240,7 +240,9 @@ addEventListener("keydown", (e) => {
   const el = document.activeElement;
   const typing = el?.tagName === "INPUT" && (el.type === "search" || el.type === "text");
   const numeric = el?.tagName === "INPUT" && el.type === "number";
-  if (current === "songs" && !picker.open && !adv.open && (e.code === "PageUp" || e.code === "PageDown")) { e.preventDefault(); moveSel(e.code === "PageUp" ? -10 : 10); return; }
+  // Ten songs at once. Page Up usually opens and closes Rock Hard in GTA, so Home and End do it as well.
+  const leap = { PageUp: -10, PageDown: 10, ...(typing || numeric ? {} : { Home: -10, End: 10 }) }[e.code];
+  if (leap && current === "songs" && !picker.open && !adv.open) { e.preventDefault(); moveSel(leap); return; }
   const b = keyButton(e.code, typing, numeric);
   if (!b) {
     // Typing on the song list (with a key that isn't one of the game's) goes to the search box.

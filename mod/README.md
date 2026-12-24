@@ -8,13 +8,13 @@ Take out your phone, open Rock Hard and play along while someone else drives. Or
 
 | | Controller | Keyboard |
 |---|---|---|
-| Open on the phone | Pick the icon | **F8**, or the icon |
-| Open on the console | Pick it in the console's menu, A | **F8**, or pick it and press Enter |
+| Open on the phone | Pick the icon | **Page Up**, or the icon |
+| Open on the console | Pick it in the console's menu, A | **Page Up**, or pick it and press Enter |
 | Frets | A, B, Y, X, LB | A, S, D, F, G |
 | Strum | D-pad up or down | Up, Down or Enter |
 | Star power | View (Back) | Space |
 | Pause | Menu (Start) | Esc |
-| Close | Hold View + Menu | **F8** |
+| Close | Hold View + Menu | **Page Up** |
 
 You can change the frets, strum, star power and pause in Rock Hard under **Settings, Controls**. The mouse works in all menus: click to pick, right-click to go back.
 
@@ -33,7 +33,7 @@ You can change the frets, strum, star power and pause in Rock Hard under **Setti
 - **GTA slows down?** Lower **Over GTA: frame rate**.
 - **Picture not in place, or jumpy?** Turn off **show over GTA**, for the phone or the console. It then plays on the phone's or TV's own screen, at GTA's frame rate.
 - **Notes early or late?** Change the **picture delay** for the way you play.
-- **Icon gone after a crash?** Turn **Icon on the phone** off and on again. F8 always works.
+- **Icon gone after a crash?** Turn **Icon on the phone** off and on again. Page Up always works.
 
 These settings are in Rock Hard under **Settings, In GTA**, and in GTA under **Pause, Settings, PengVIn, Mods**.
 

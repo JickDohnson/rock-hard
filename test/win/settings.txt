@@ -1,7 +1,7 @@
 log ready
 phone 1
 wait 1000
-press 77
+press 21
 log started the game
 log TEST menu
 log TEST tab hidden false
@@ -14,5 +14,5 @@ log setting window is 1 now
 log setting glass_ahead_ms is 20 now
 log TEST gta true false 20
 wait 300
-press 77
+press 21
 wait 700

@@ -20,7 +20,7 @@ pad 0
 gta hears nothing
 wait 500
 save i3
-press 77
+press 21
 wait 700
 save i4
 focus 2

@@ -4,8 +4,8 @@ log the app is on the phone's home screen list
 wait 1500
 save a0
 gta from here
-down 77
-up 77
+down 21
+up 21
 log started the game
 log TEST menu
 wait 1500
@@ -41,8 +41,8 @@ up 53
 log TEST input 1 true
 wait 12000
 gta hears nothing
-down 77
-up 77
+down 21
+up 21
 wait 1500
 save a4
 gta from here
