@@ -178,13 +178,14 @@ struct Program {
     // is as the phone's own, but wide.
     bool over = false, on_console = false;
     bool lost_console = false;                       // over GTA didn't work there: its own screen, until GTA ends
+    bool lost_phone = false;                         // the same, until it is closed: the light may be another the next time
     uint32_t wide = W, high = H;                      // the program's pictures, and what is laid
     // Over GTA, the page, and in its pixels where on the glass the colour begins and the page ends. The console's stands
     // still, so the page can go nearly to its edge.
     struct Place { double w, h, rim, edge; };
     static constexpr Place PHONE{512, 1024, 20, 10}, SCREEN{1600, 900, 15, 3};
     Place place = PHONE;
-    bool over_wanted(bool for_console) const { return host->config.get_bool(host->config.ctx, for_console ? set_console_over : set_over) && !(for_console && lost_console); }
+    bool over_wanted(bool for_console) const { return host->config.get_bool(host->config.ctx, for_console ? set_console_over : set_over) && !(for_console ? lost_console : lost_phone); }
     bool fits(bool for_console) const { return on_console == for_console && over == over_wanted(for_console); }
     // A flat colour with the black rim around it, as it is laid.
     void ground(std::vector<uint8_t>& px, const uint8_t (&rgb)[3]) const {
@@ -489,14 +490,28 @@ struct Track {
     }
 
     // In bad light, by the edges, from where it was. c and was: in the whole frame.
-    static Glass look_near(const Frame& f, int k, const Point (&was)[4]) {
+    static Glass look_near(const Frame& f, int k, const Point (&was)[4], double reach = 26) {
         if (f.px.size() < size_t(f.w) * f.h * 4) return {};
         Point near[4]; for (int i = 0; i < 4; ++i) near[i] = {was[i].x - f.x, was[i].y - f.y};
-        const auto find = [&](auto key) { return find_edges(f.px.data(), f.w, f.h, near, key); };
+        const auto find = [&](auto key) { return find_edges(f.px.data(), f.w, f.h, near, key, reach); };
         if (k < 2) return find([](const uint8_t* c) { return c[2] - (c[0] + c[1]) / 2; });
         if (k == 2) return find([](const uint8_t* c) { return (c[0] + c[2]) / 2 - c[1]; });
         return find([](const uint8_t* c) { return c[1] - (c[0] + c[2]) / 2; });
     }
+    // In light no colour comes through: by what changed when this colour took the last one's place.
+    struct Earlier {
+        Frame f; int k = 0; Clock::time_point at{};
+        void keep(Frame& from, int colour) {         // before another colour is laid. Takes the frame
+            at = {};
+            if (from.x || from.y || from.px.empty()) return;             // only a part of one
+            std::swap(f, from); k = colour; at = Clock::now();
+        }
+        Glass look(const Frame& now, int colour) const {
+            if (Clock::now() - at > milliseconds(700) || now.x || now.y || now.w != f.w || now.h != f.h || now.px.size() != f.px.size() || colour == k) return {};
+            const Glass g = find_change(f.px.data(), now.px.data(), now.w, now.h, KEYS[k], KEYS[colour]);
+            return g.ok ? look_near(now, colour, g.corner, 16) : g;
+        }
+    };
     std::atomic<int> by_edges{0};
     std::atomic<int64_t> told_at{0};                 // when the app last heard of the glass, ms
 
@@ -550,7 +565,7 @@ struct Track {
         auto last_found = Clock::now(), drawn_at = last_found;
         uint64_t drawn = 0; bool away = false;
         auto moved_at = Clock::now(); Point rest[4];
-        Frames in;
+        Frames in; Earlier earlier; bool changed = false;
         lay(k);
         // To see how a phone really moves: where its corners were in each frame, if there is a file for it in the mod's folder.
         const std::string track_file = str(host->mod_dir) + "/track.txt";
@@ -583,17 +598,19 @@ struct Track {
                 // it is still there after a moment, the view has changed.
                 else if (!e.ok && jump > 60 && Clock::now() - last_found < milliseconds(400)) g.ok = false;
             }
+            if (!g.ok) { g = earlier.look(in.f, k); changed = g.ok; }
             if (!g.ok) {
                 if (++missed == 4) { in.part = false; in.asked = {}; }
                 // At first each colour gets half a second. Later it was fine, so something is just in the way.
                 if (Clock::now() - last_found > milliseconds(ever ? 2500 : 500)) {
-                    last_found = Clock::now() - milliseconds(ever ? 1700 : 0); k = (k + 1) % COLOURS; lay(k);
+                    last_found = Clock::now() - milliseconds(ever ? 1700 : 0); earlier.keep(in.f, k); k = (k + 1) % COLOURS; lay(k);
                     if (++tried == COLOURS && !told) { say(t0_now() + (game.on_console ? "the console's screen" : "the phone's glass") + " isn't found in any colour"); told = true; }
                 }
                 continue;
             }
             Point c[4]; for (int i = 0; i < 4; ++i) c[i] = {g.corner[i].x + in.f.x, g.corner[i].y + in.f.y};
-            if (!ever || told || k != good) say(t0_now() + (game.on_console ? "found the console's screen, colour " : "found the phone's glass, colour ") + std::to_string(k) + ": " + std::to_string(int(c[0].x)) + "," + std::to_string(int(c[0].y)) + " to " + std::to_string(int(c[2].x)) + "," + std::to_string(int(c[2].y)) + " of " + std::to_string(in.full_w) + " x " + std::to_string(in.full_h));
+            if (!ever || told || k != good) say(t0_now() + (game.on_console ? "found the console's screen, colour " : "found the phone's glass, colour ") + std::to_string(k) + ": " + std::to_string(int(c[0].x)) + "," + std::to_string(int(c[0].y)) + " to " + std::to_string(int(c[2].x)) + "," + std::to_string(int(c[2].y)) + " of " + std::to_string(in.full_w) + " x " + std::to_string(in.full_h) + (changed ? ", by its change" : ""));
+            changed = false;
             missed = tried = 0; ++found; told = false; ever = true; good = k; last_found = Clock::now();
             if (const double dt = double(ns - before) / 1e9; before && dt < 0.2 && dt > 0.005)
                 for (int i = 0; i < 4; ++i) fastest = std::max<int>(fastest, int(std::hypot(c[i].x - was[i].x, c[i].y - was[i].y) / dt));
@@ -636,13 +653,16 @@ struct Track {
         const auto find = [&] {
             const auto start = Clock::now();
             flashed = start; known = false; in.part = false; in.asked = {};
+            Earlier earlier;
             for (int t = 0; t < COLOURS && on && !known; ++t) {
                 const int k = (good + t) % COLOURS;
+                if (t) earlier.keep(in.f, (good + t - 1) % COLOURS);
                 lay(k);
                 for (const auto from = Clock::now(); on && !known && Clock::now() - from < milliseconds(400);) {
                     if (!in.next(3, 3)) continue;
                     ++frames;
-                    const Glass g = look(in.f, k);
+                    Glass g = look(in.f, k);
+                    if (!g.ok) g = earlier.look(in.f, k);
                     if (!g.ok) continue;
                     see(g); good = k;
                 }
@@ -970,7 +990,7 @@ struct App {
         if (!open) return;
         note("open, until now");
         if (!game.on_console && game.pictured && !phone_screen.painted()) say("PengVIn's screens don't see the phone, so its picture was laid the old way, which takes much of the card's memory", 1);
-        open = false; after_close = 2;
+        open = false; after_close = 2; game.lost_phone = false;
         controls.give_back();
 #ifdef _WIN32
         win::capture(false);
@@ -1038,12 +1058,15 @@ struct App {
             if (away) seen = now;                    // GTA may not draw the phone meanwhile
         }
         if (!track.on && (game.over || !game.on_console)) track.start();
-        // Over GTA, but the console's screen isn't found: on that itself, then.
-        if (game.on_console && game.over && game.booted && !track.told_at && !away) {
+        // Over GTA, but the glass isn't found: on the console's or the phone's own screen, then.
+        if (game.over && game.booted && !track.told_at && !away) {
             if (!unfound) unfound = Track::now_ms();
             else if (Track::now_ms() - unfound > 7000) {
-                say("the console's screen wasn't found, so Rock Hard goes on that itself"); toast("Rock Hard can't follow the TV here, so it plays on the TV's own screen.", 6000);
-                game.lost_console = true; close(); return start(true);
+                const bool console = game.on_console;
+                say(std::string(console ? "the console's screen" : "the phone's glass") + " wasn't found, so Rock Hard goes on that itself");
+                toast(console ? "Rock Hard can't follow the TV here, so it plays on the TV's own screen."
+                              : "The light hides the phone, so Rock Hard plays on the phone's own screen this time.", 6000);
+                close(); (console ? game.lost_console : game.lost_phone) = true; return start(console);
             }
         } else unfound = 0;
         // Over GTA the game covers the loading picture as soon as it is told where. A moment later that can go.

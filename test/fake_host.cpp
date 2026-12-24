@@ -131,6 +131,7 @@ static void note_colour() {
     auto& when = memcmp(ground, dot, 3) ? dotted : bare;
     if (!when) when = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
+static std::atomic<int> glare{0};                     // percent of the whole picture that is light, and a camera's noise
 static std::atomic<bool> sun{false};                  // low sun on the lens, as recorded: a haze from the right, and flares
 static std::atomic<bool> cursor; static std::atomic<double> point_x{-50}, point_y{-50};
 static int asked; static bool part; static uint32_t rect[4]; static std::chrono::steady_clock::time_point asked_at;
@@ -255,7 +256,9 @@ int main(int argc, char** argv) {
               const uint8_t* c = &phone[(size_t(p.y) * 512 + size_t(p.x)) * 4]; uint8_t* o = &px[(size_t(y) * w + x) * 4];
               for (int k = 0; k < 3; ++k) o[k] = uint8_t(24 + c[k] * 0.62);      // dimmer, and never quite black
               if (sun) { const double a = 0.28 + 0.60 * p.x / 512, light[3] = {214, 200, 178}; for (int k = 0; k < 3; ++k) o[k] = uint8_t(o[k] * (1 - a) + light[k] * a); }
-          } }
+          }
+          if (glare) { static uint32_t r = 1; const double a = glare / 100.0, light[3] = {250, 240, 222}; for (size_t i = 0; i < px.size(); i += 4) for (int k = 0; k < 3; ++k) { r = r * 1664525 + 1013904223; px[i + size_t(k)] = uint8_t(std::clamp(px[i + size_t(k)] * (1 - a) + light[k] * a + double(r >> 24) / 64 - 2, 0.0, 255.0)); } }
+          }
         cb(user, 1, w, hh, part, &rect, px.data(), px.size()); return true; };
     h.input.set_cursor_visible = [](uintptr_t, bool on) { cursor = on; };
     // The player's pointer, held on a place on the page as the phone sways, as a fraction of the window.
@@ -495,6 +498,18 @@ int main(int argc, char** argv) {
     if (std::getenv("RH_OVER")) {                  // over GTA, in place of the phone's own screen
         const auto said = [](const char* what) { std::lock_guard g(log_mx); int k = 0; for (size_t p = 0; (p = logs.find(what, p)) != std::string::npos; ++p) ++k; return k; };
         frames(20);
+        const auto lines = [] { std::lock_guard g(log_mx); int k = 0; for (size_t p = 0; (p = logs.find("glass found in", p)) != std::string::npos; ++p) ++k; return k; };
+        if (std::getenv("RH_BRIGHT")) {            // light from the start that no colour comes through
+            glare = 90; on_toggle(0, 1); const pid_t first = (frames(5), child);
+            CHECK("light: the phone is found, by its change", until([] { return logged("by its change"); }, 6)); const int seen = lines();
+            CHECK("light: and followed", until([&] { return lines() >= seen + 2; }, 25)); { std::lock_guard g(log_mx); const std::string l = logs.substr(logs.rfind("glass found in") + 15, 40); printf("   (%s)\n", l.substr(0, l.find('\n')).c_str()); CHECK("light: in nearly every frame", std::atoi(l.c_str()) >= 20); }
+            on_toggle(0, 1); frames(20); glare = 100; on_toggle(0, 1);
+            CHECK("light: hidden wholly, it goes on the phone's own screen", until([] { return logged("goes on that itself"); }, 12) && (frames(60), child != first && layer_on && logged("TOAST The light hides the phone")));
+            CHECK("light: and is played there", until([&] { return said("TEST menu") > 1; }, 20) && focused); const pid_t own = child;
+            on_toggle(0, 1); frames(20); glare = 0; const int before = said("found the phone's glass"); on_toggle(0, 1);
+            CHECK("light: over GTA again the next time", until([&] { return said("found the phone's glass") > before; }, 8) && child != own);
+            const pid_t last = child; int st; c.shutdown(c.user); CHECK("light: ends with GTA", waitpid(last, &st, 0) == last); printf("%d failed\n", failures); return failures != 0;
+        }
         if (!vise) { icon_test(); frames(30); }
         on_toggle(0, 1); frames(3);
         CHECK("over: GTA gets nothing", (hands.buttons = A, frames(2), title.buttons == 0));
@@ -515,7 +530,6 @@ int main(int argc, char** argv) {
         CHECK("over: the glass is found in the picture", logged("glass found in 2") || logged("glass found in 3") || logged("glass found in 4"));
         CHECK("over: the first colour does", logged("found the phone's glass, colour 0"));
         CHECK("over: its pace is in the log", until([] { return logged("frames a second"); }, 15));
-        const auto lines = [] { std::lock_guard g(log_mx); int k = 0; for (size_t p = 0; (p = logs.find("glass found in", p)) != std::string::npos; ++p) ++k; return k; };
         const int seen = lines(); sun = true; size_t before; { std::lock_guard g(log_mx); before = logs.size(); }
         until([&] { return lines() >= seen + 2; }, 25); sun = false;
         { std::lock_guard g(log_mx); const std::string last = logs.substr(logs.rfind("glass found in") + 15, 40); const int n = std::atoi(last.c_str()); printf("   (in the sun: %s)\n", last.substr(0, last.find('\n')).c_str()); const bool lost = logs.find("found the phone's glass, colour", before) != std::string::npos; CHECK("over: low sun on the lens doesn't lose the phone", n >= 20 && !lost); }

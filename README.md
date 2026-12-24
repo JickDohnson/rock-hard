@@ -103,7 +103,7 @@ These settings are in the same two places. **Run without browser sandbox** is on
 
 | Problem | Try |
 |---|---|
-| The picture isn't on the phone or TV | Turn off **show over GTA** for it |
+| The picture isn't on the phone or TV | Turn off **show over GTA** for it. Light so strong that the phone can't be seen can hide it from Rock Hard: after 7 seconds it then plays on the phone's own screen until you close it |
 | It trails behind the phone, or runs ahead | Raise or lower **Over GTA: tracking** |
 | GTA slows down | Lower **Over GTA: frame rate** |
 | Notes early or late | Change the **picture delay**: there is one for over GTA, one for the phone's own screen and one for the console's |

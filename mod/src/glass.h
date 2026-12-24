@@ -162,6 +162,21 @@ template <class Key> Glass find_edges(const uint8_t* px, uint32_t w, uint32_t h,
     return g;
 }
 
+// The first time in light so bright that no colour is left to go by: from what changed when the mod laid another colour. The
+// light is the same before and after, so it cancels out, and next to nothing but the glass changes its hue. before, now: two
+// whole frames, from and to: the colours. Only about right, as the phone moves in between: find_edges makes it exact.
+inline Glass find_change(const uint8_t* before, const uint8_t* now, uint32_t w, uint32_t h, const uint8_t (&from)[3], const uint8_t (&to)[3]) {
+    double way[3], mean = 0, most = 1;               // which way the colour goes, without getting lighter or darker
+    for (int c = 0; c < 3; ++c) mean += (double(to[c]) - from[c]) / 3;
+    for (int c = 0; c < 3; ++c) { way[c] = double(to[c]) - from[c] - mean; most = std::max(most, std::fabs(way[c])); }
+    for (const double times : {1.0, 3.0, 7.0}) {     // the stronger the light, the less is left of it
+        const double k[3] = {way[0] / most * times, way[1] / most * times, way[2] / most * times};
+        const Glass g = find_glass(now, w, h, [&](const uint8_t* p) { const uint8_t* q = before + (p - now); return (p[0] - q[0]) * k[0] + (p[1] - q[1]) * k[1] + (p[2] - q[2]) * k[2]; });
+        if (g.ok) return g;
+    }
+    return {};
+}
+
 // From four corners in the frame to a page's own pixels, for the pointer. page: where those corners are on the page.
 struct Aim {
     bool ok = false; double m[9]{};
