@@ -1,0 +1,32 @@
+log ready
+phone 1
+wait 1000
+raw from here
+nudge 12
+wait 200
+nudge -12
+wait 200
+raw moves
+click 1
+wait 150
+press 77
+log started the game
+log TEST menu
+wait 500
+raw from here
+click 0
+wait 150
+raw let go
+nudge 15
+wait 200
+nudge -15
+wait 200
+raw still
+press 77
+wait 700
+raw from here
+nudge 12
+wait 200
+nudge -12
+wait 200
+raw moves

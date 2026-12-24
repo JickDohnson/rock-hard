@@ -1,0 +1,13 @@
+log ready
+phone 1
+wait 1000
+press 77
+log started the game
+log TEST menu
+wait 1500
+sway 60
+wait 9000
+across 250
+wait 9000
+press 77
+wait 500

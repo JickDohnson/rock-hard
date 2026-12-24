@@ -11,11 +11,7 @@
 #endif
 #include "glass.h"
 #include "align.h"
-#ifdef _WIN32
-#include "win/no_grid.h"                    // there VISE puts the icon on the phone
-#else
 #include "grid.h"
-#endif
 #include "console.h"
 #include "phone_screen.h"
 #include "console_menu.h"
@@ -51,7 +47,8 @@ constexpr int OK = 0, UNAVAILABLE = 7;
 constexpr uint64_t STOCK_ICON = 0x59f80cd85776d231;   // only if VISE can't take our picture
 
 const Host* host;
-uint32_t set_offset, set_fps, set_keep, set_nosandbox, set_over, set_over_offset, set_over_fps, set_over_screen, set_over_ahead, set_icon, set_console_offset, set_console_over, set_console_place, act_toggle;
+[[maybe_unused]] uint32_t set_first = 0;               // only on Windows
+uint32_t set_offset, set_fps, set_keep, set_nosandbox, set_over_steps = 0, set_over, set_over_offset, set_over_fps, set_over_screen, set_over_ahead, set_icon, set_console_offset, set_console_over, set_console_place, act_toggle;
 std::atomic<bool> toggle{false}, settings_changed{false};
 
 Utf8 u(const std::string& s) { return {reinterpret_cast<const uint8_t*>(s.data()), s.size()}; }
@@ -162,6 +159,7 @@ struct Program {
     }
     std::thread reader;
     std::atomic<bool> alive{false}, booted{false}, sandbox{false}, unpacked{false}, exit_pressed{false};
+    Clock::time_point begun;             // when the program was started: the log says how long it took to load
 
     void send(const std::string& line) {
 #ifdef _WIN32
@@ -208,7 +206,7 @@ struct Program {
         if (over) { args.push_back("--rh-over=1"); args.push_back(glass); }
         else if (on_console) args.push_back("--rh-console=1");
         struct { DWORD pid = 0; } got;
-        window_told.clear();
+        window_told.clear(); settings_told.clear();
         if (const DWORD e = link.start(exe, args, got.pid)) {
             say("could not start the game's program, Windows' error " + std::to_string(e), 0);
             toast(e == ERROR_FILE_NOT_FOUND || e == ERROR_PATH_NOT_FOUND ? "Rock Hard's app folder is missing. Copy the whole mod folder again." : "Rock Hard could not start. Its log says why.");
@@ -244,6 +242,7 @@ struct Program {
         fcntl(got.extra[0], F_SETPIPE_SZ, 1 << 20);
         { std::lock_guard l(mx); socket = pair[0]; }
 #endif
+        begun = Clock::now();
         alive = true; booted = false; menus = true; { std::lock_guard l(lay_mx); plain.clear(); finding = false; } sandbox = unpacked = false; exit_pressed = false;
 #ifdef _WIN32
         reader = std::thread([this] { read_all(); });
@@ -267,6 +266,30 @@ struct Program {
 #endif
     }
 #ifdef _WIN32
+    std::string settings_told;           // the list the page's settings screen shows
+    Clock::time_point settings_at{};
+    void tell_settings(Clock::time_point now) {
+        if (!booted || now - settings_at < milliseconds(300)) return;
+        settings_at = now;
+        const std::string list = win::settings_list();
+        if (list == settings_told) return;
+        settings_told = list;
+        std::string hex;
+        for (const char c : list) { char t[3]; std::snprintf(t, sizeof t, "%02x", uint8_t(c)); hex += t; }
+        send("setup " + hex + "\n");
+    }
+    Clock::time_point hurried{};
+    int hurried_for = -1;
+    void hurry(Clock::time_point now) {  // on the game's thread, as start and stop are
+        if (now - hurried < std::chrono::seconds(2)) return;
+        hurried = now;
+        static bool was = false;
+        const bool on = host->config.get_bool(host->config.ctx, set_first);
+        if (!on && !was) return;
+        was = on;
+        const int n = link.hurry(on);
+        if (n != hurried_for) { hurried_for = n; say(std::string("goes ") + (on ? "ahead of GTA" : "along with GTA") + ", processes: " + std::to_string(n)); }
+    }
     std::string window_told;             // where GTA's window is on the screens, as the app last heard it
     void tell_window() {
         const std::string now = win::window_place();
@@ -282,8 +305,11 @@ private:
 #endif
 
     void line(const std::string& s, bool error) {
-        if (!error && s == "RH ready") booted = true;
+        if (!error && s == "RH ready") { booted = true; say("the game is loaded, " + std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - begun).count()) + " ms after its start"); }
         else if (!error && s == "RH exit") exit_pressed = true;
+#ifdef _WIN32
+        else if (!error && s.compare(0, 10, "RH config ") == 0) { const size_t e = s.find(' ', 10); if (e != std::string::npos) win::wish(s.substr(10, e - 10), std::strtoll(s.c_str() + e, nullptr, 10)); }
+#endif
         else if (!error && s.compare(0, 9, "RH menus ") == 0) menus = s[9] == '1';
         else if (!s.empty()) {
             if (s.find("sandbox") != std::string::npos) sandbox = true;
@@ -514,6 +540,10 @@ struct Track {
         auto moved_at = Clock::now(); Point rest[4];
         Frames in;
         lay(k);
+        // To see how a phone really moves: where its corners were in each frame, if there is a file for it in the mod's folder.
+        const std::string track_file = str(host->mod_dir) + "/track.txt";
+        FILE* track_log = std::fopen(track_file.c_str(), "rb"); int logged = 0;
+        if (track_log) { std::fclose(track_log); track_log = std::fopen(track_file.c_str(), "ab"); }
         while (on) {
             // The phone isn't drawn any more: put away, or a menu of GTA's is over it. The game goes with it at once.
             if (const uint64_t n = game.draws(); n != drawn) { drawn = n; drawn_at = Clock::now(); away = false; }
@@ -522,7 +552,10 @@ struct Track {
             const bool still = game.on_console && ever && Clock::now() - moved_at > milliseconds(700);
             if (!in.next(still ? 60 : 3, ever ? 100 : 30)) continue;
             if (away) { last_found = Clock::now(); continue; }
-            const uint64_t ns = now_ns();
+            uint64_t ns = now_ns(), number = 0;      // number: which of GTA's frames, where that is known
+#ifdef _WIN32
+            win::frame_taken(ns, number);
+#endif
             ++frames;
             Glass g = look(in.f, k);
             // In a haze the first way finds nothing, or something a little off. Where both find it they agree within half a pixel.
@@ -556,14 +589,17 @@ struct Track {
             for (int i = 0; i < 4; ++i) if (std::hypot(c[i].x - rest[i].x, c[i].y - rest[i].y) > 0.8) { std::copy(c, c + 4, rest); moved_at = last_found; break; }
             char line[260]; int n = std::snprintf(line, sizeof line, "glass");
             for (const Point& p : c) n += std::snprintf(line + n, sizeof line - size_t(n), " %.2f %.2f", p.x, p.y);
-            std::snprintf(line + n, sizeof line - size_t(n), " %u %u %llu\n", in.full_w, in.full_h, static_cast<unsigned long long>(ns));
+            n += std::snprintf(line + n, sizeof line - size_t(n), " %u %u %llu", in.full_w, in.full_h, static_cast<unsigned long long>(ns));
+            std::snprintf(line + n, sizeof line - size_t(n), number ? " %llu\n" : "\n", static_cast<unsigned long long>(number));
             game.send(line);
             if (game.booted && !told_at) told_at = now_ms();
             const Program::Place& g0 = game.place;
             const auto u = [&](double t, double size) { return (t - g0.edge) * size / (size - 2 * g0.edge); };    // as in glass.js
             aim_at(c, u(g0.rim, g0.w), u(g0.rim, g0.h), u(g0.w - g0.rim, g0.w), u(g0.h - g0.rim, g0.h), in);
             in.only(c);
+            if (track_log && number && ++logged < 40000) std::fprintf(track_log, "%llu %.3f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f\n", static_cast<unsigned long long>(number), double(ns) / 1e6, c[0].x, c[0].y, c[1].x, c[1].y, c[2].x, c[2].y, c[3].x, c[3].y);
         }
+        if (track_log) std::fclose(track_log);
     }
 
     // The phone's own screen, for the pointer in the menus: found by a colour for a moment, then followed by the menu's
@@ -664,11 +700,19 @@ struct Controls {
     Clock::time_point chord{};
     bool chording = false;
     std::atomic<bool> close_pressed{false};
+    // One press does one thing. The A or Enter that opened or closed Rock Hard may still be down, and a port that makes a
+    // controller of the keyboard can tell of it a moment later: so what goes down right after counts for nothing until it
+    // is let go, neither in the game nor on the phone's icon.
+    // VODKA makes A of a click 150 ms and a few frames later, and it gets a click when Rock Hard closes, to have the mouse
+    // again (win/input.h): that A came 370 to 430 ms after, and opened Rock Hard once more.
+    static constexpr milliseconds OPENED{350}, CLOSED{700};
+    Clock::time_point changed{};
+    bool swallow[256]{};                             // keys: from before it was opened
 
-    void take() { std::lock_guard l(mx); ours = true; ignore = raw; latch = 0; sticks_latched = false; chording = false; close_pressed = false;
+    void take() { std::lock_guard l(mx); ours = true; ignore = raw; latch = 0; changed = Clock::now(); std::copy(app_down, app_down + 256, swallow); sticks_latched = false; chording = false; close_pressed = false;
         sent = {}; sent.left_x = 9;      // so the game hears of the pad at once, not with its first press
     }
-    void give_back() { std::lock_guard l(mx); if (ours) { ours = false; latch = raw; sticks_latched = true; } }
+    void give_back() { std::lock_guard l(mx); if (ours) { ours = false; latch = before = raw; sticks_latched = true; changed = Clock::now(); } }
 
     void pad(uint32_t s, bool connected, Pad* p) {
         std::lock_guard l(mx);
@@ -680,7 +724,8 @@ struct Controls {
             // A on Rock Hard's icon opens it. GTA doesn't get that press.
             const uint32_t pressed = raw & ~before;
             before = raw;
-            if (pressed & PAD_A && grid.picked()) { grid.pick(); latch |= PAD_A; }
+            if (Clock::now() - changed < CLOSED) latch |= pressed;
+            else if (pressed & PAD_A && grid.picked()) { grid.pick(); latch |= PAD_A; }
             if (console_menu.showing()) {            // or in the console's menu
                 const bool moving = raw & (PAD_LEFT | PAD_RIGHT) || std::fabs(p->left_x) > 0.4f;
                 if (console_menu.waiting()) { p->buttons &= ~(PAD_LEFT | PAD_RIGHT); p->left_x = 0; }
@@ -697,6 +742,7 @@ struct Controls {
             }
             return;
         }
+        if (Clock::now() - changed < OPENED) ignore |= raw;
         ignore &= raw;
         Pad now = *p;
         now.buttons &= ~ignore;
@@ -731,6 +777,7 @@ struct Controls {
             return false;
         }
         if (title_down[vk]) { if (!down) title_down[vk] = false; return down; }   // let GTA see it go up
+        if (swallow[vk]) { if (!down) swallow[vk] = app_down[vk] = false; return true; }
         app_down[vk] = down;
         uint8_t text[16];
         const size_t n = down ? host->keyboard.key_text(host->keyboard.ctx, vk, mods, text, sizeof text) : 0;
@@ -879,7 +926,7 @@ struct App {
 
     void send_settings() const {
         const auto get = [](uint32_t id) { return host->config.get_int(host->config.ctx, id); };
-        game.send("set " + std::to_string(get(game.over ? set_over_offset : game.on_console ? set_console_offset : set_offset)) + " " + std::to_string(get(game.over ? set_over_fps : set_fps)) + " " + std::to_string(get(set_over_ahead)) + "\n");
+        game.send("set " + std::to_string(get(game.over ? set_over_offset : game.on_console ? set_console_offset : set_offset)) + " " + std::to_string(get(game.over ? set_over_fps : set_fps)) + " " + std::to_string(get(set_over_ahead)) + (set_over_steps && host->config.get_bool(host->config.ctx, set_over_steps) ? " 1" : " 0") + "\n");
     }
 
     void start(bool on_console) {
@@ -958,6 +1005,10 @@ struct App {
         }
         if (key || game.exit_pressed || controls.close_pressed || !player_ready) return close();
 
+#ifdef _WIN32
+        game.hurry(now);
+        game.tell_settings(now);
+#endif
         if (game.over) {                 // over GTA only while GTA is the window in use
 #ifdef _WIN32
             game.tell_window();
@@ -1015,12 +1066,20 @@ extern "C" __attribute__((visibility("default"))) bool pengvin_mod_entry(const H
         u("How long Rock Hard stays loaded after you close it. 0 quits at once."), 5, 0, 60, 1, changed, 0);
     set_nosandbox = h->config.register_bool(h->config.ctx, u("no_sandbox"), u("Run without browser sandbox"),
         u("Only if Rock Hard won't start on your system. Less protection if a downloaded song file is malicious."), false, [](uintptr_t, uint32_t, bool) {}, 0);
+#ifdef _WIN32
+    set_first = h->config.register_bool(h->config.ctx, u("go_first"), u("Go ahead of GTA"),
+        u("Rock Hard's pictures are drawn before GTA's next frame, on the processor and the card. Off if GTA stutters."), true, [](uintptr_t, uint32_t, bool) {}, 0);
+#endif
     set_over = h->config.register_bool(h->config.ctx, u("window"), u("On the phone: show over GTA"),
         u("At your monitor's speed, following the phone as it moves. Off: on the phone's own screen, at GTA's frame rate."), true, [](uintptr_t, uint32_t, bool) {}, 0);
     set_over_fps = h->config.register_int(h->config.ctx, u("window_fps"), u("Over GTA: frame rate"), u("The most it draws. Lower it if GTA slows down."), 165, 30, 240, 15, changed, 0);
     set_over_offset = h->config.register_int(h->config.ctx, u("window_offset_ms"), u("Over GTA: picture delay (ms)"),
         u("Raise it if notes reach the frets after you hear them."), 15, 0, 250, 5, changed, 0);
     set_over_ahead = h->config.register_int(h->config.ctx, u("glass_ahead_ms"), u("Over GTA: tracking (ms)"), u("Raise it if the picture trails the phone as it moves, lower it if it runs ahead."), 10, -40, 60, 5, changed, 0);
+#ifdef _WIN32
+    set_over_steps = h->config.register_bool(h->config.ctx, u("glass_steps"), u("Over GTA: move in GTA's steps"),
+        u("On: the picture moves only when GTA's phone does. Off: it glides in between. Keep the one that sways less for you."), false, [](uintptr_t, uint32_t, bool) { settings_changed = true; }, 0);
+#endif
     set_over_screen = h->config.register_int(h->config.ctx, u("window_monitor"), u("Over GTA: monitor"), u("Not needed on KDE, where it follows GTA's window. The one GTA fills, 0 is your fastest. Changes the next time Rock Hard starts."), 0, 0, 6, 1, [](uintptr_t, uint32_t, int64_t) {}, 0);
     set_icon = h->config.register_bool(h->config.ctx, u("icon"), u("Icon on the phone"),
         u("Rock Hard among the phone's apps. VISE's way where VISE is, its own otherwise. Changes the next time GTA starts."), true, [](uintptr_t, uint32_t, bool on) { if (on) grid.again(); }, 0);

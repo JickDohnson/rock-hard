@@ -27,12 +27,37 @@ function steady(ms) {
 }
 
 let gta = null, size = "";                                 // where GTA's window is on this monitor; its frame's size
-globalThis.onGlass = ({ gta: news, gone, q, w, h, ms, lead }) => {
+// On Windows the mod says which of GTA's frames each news is from, so a frame's movement is known whatever its timing.
+// How firmly the news is followed: tried on made-up sway at GTA's 43 frames a second. Softer, it swings past the phone each
+// time that turns around; firmer, it shakes with what the finder is off by.
+let whole = false;                                          // by whole frames, or gliding on between them: a setting
+let which = 0, step = null, from = 0;                      // the frame, how far a corner goes in one, when it was done
+function steps(q, ms, n) {
+  const gone = n - which, now = ms + clock;
+  if (gone <= 0 && which - n < 1000) return;
+  if (!step || gone < 0 || gone > 20 || !where) { where = q; step = q.map(() => 0); from = now; pace ||= 25; }
+  else {
+    const gap = (now - from) / gone;
+    if (gap > 4 && gap < 120) pace += 0.06 * (gap - pace);
+    // When it was done comes a little early or late too.
+    const due = from + gone * pace;
+    from = Math.abs(now - due) > pace * 0.6 ? now : due + 0.15 * (now - due);
+    const off = q.map((v, i) => v - where[i] - step[i] * gone), sure = Math.min(1, Math.max(...off.map(Math.abs)) / 1.8) ** 2;
+    for (let i = 0; i < 8; i++) {
+      where[i] += step[i] * gone + (0.7 + 0.3 * sure) * off[i];
+      step[i] += (0.25 + 0.3 * sure) * off[i] / gone;
+    }
+  }
+  which = n; at = now;
+}
+globalThis.onGlass = ({ gta: news, gone, q, w, h, ms, lead, n, steps: by }) => {
+  whole = !!by;
   if (gone) { at = -Infinity; return; }                    // the phone was put away
   if (news) { gta = news; drawn = null; return; }
   clock = Math.min(clock, performance.now() - ms);
   if (lead !== undefined) ahead = lead;
   if (size !== `${w} ${h}`) { size = `${w} ${h}`; frameW = w; frameH = h; where = null; }
+  if (n) return steps(q, ms, n);
   const now = steady(ms) + clock, to = q, dt = now - at;
   if (dt <= 0) return;                                      // older than what is known
   if (!where || dt > KEEP) { where = to; speed = to.map(() => 0); if (dt > KEEP) drawn = null; }
@@ -70,8 +95,12 @@ function frame(now) {
   last = now;
   // From GTA's frame to its window, wherever that is: the frame fits in it, in the middle, with bars if the shape differs.
   const [gx, gy, gw, gh] = gta || [0, 0, innerWidth, innerHeight], s = Math.min(gw / frameW, gh / frameH), ox = gx + (gw - frameW * s) / 2, oy = gy + (gh - frameH * s) / 2;
-  const to = where.map((v, i) => (v + speed[i] * on) * s + (i % 2 ? oy : ox));
-  if (!drawn) drawn = to;
+  // GTA's phone stands still between two frames. Whole frames keep with that, and 5 ms more is where they fit best.
+  const past = step ? (performance.now() - from + ahead) / pace : 0;
+  const count = Math.min(3, Math.max(0, whole ? Math.floor(past + 5 / pace) : past));
+  const to = where.map((v, i) => (v + (step ? step[i] * count : speed[i] * on)) * s + (i % 2 ? oy : ox));
+  if (!drawn || (whole && step && Math.max(...to.map((v, i) => Math.abs(v - drawn[i]))) > 0.03)) drawn = to;
+  else if (whole && step) return;
   else {
     // Glides between one GTA frame's news and the next. Quicker the further it is off, as in a car.
     const off = Math.max(...to.map((v, i) => Math.abs(v - drawn[i])));

@@ -1,0 +1,18 @@
+log ready
+phone 1
+wait 1000
+press 77
+log started the game
+log TEST menu
+log TEST tab hidden false
+log TEST gta tab
+wait 500
+save s1
+log TEST tabs controls customize audio gta pane
+log setting console_window is 0 now
+log setting window is 1 now
+log setting glass_ahead_ms is 20 now
+log TEST gta true false 20
+wait 300
+press 77
+wait 700

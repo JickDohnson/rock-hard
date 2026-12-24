@@ -1,0 +1,58 @@
+log the phone's home screen is followed
+phone 1
+home 1
+log the icon is on the phone, place 15
+wait 22000
+focus 14
+wait 300
+pad 4
+wait 100
+pad 0
+log TEST menu
+wait 900
+times 1 before opening
+hold 26
+let 26
+wait 300
+pad 4
+wait 900
+times 1 open, until now
+times 1 before opening
+pad 0
+wait 900
+pad 4
+wait 700
+pad 0
+wait 300
+times 2 before opening
+times 1 open, until now
+hold 26
+let 26
+wait 300
+hold 0D
+wait 60
+let 0D
+wait 400
+pad 4
+wait 80
+pad 0
+wait 900
+times 2 open, until now
+times 2 before opening
+hold 0D
+wait 40
+pad 4
+wait 500
+again 0D
+wait 60
+again 0D
+wait 300
+pad 0
+let 0D
+wait 400
+times 3 before opening
+times 2 open, until now
+hold 0D
+wait 60
+let 0D
+log TEST songs

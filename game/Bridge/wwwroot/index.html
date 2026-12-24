@@ -270,6 +270,7 @@
           <button type="button" role="tab" class="tab" data-tab="audio" data-nav>Audio</button>
           <button type="button" role="tab" class="tab" data-tab="calibration" data-nav>Calibration</button>
           <button type="button" role="tab" class="tab" data-tab="controls" data-nav>Controls</button>
+          <button type="button" role="tab" class="tab" data-tab="gta" id="gtaTab" data-nav hidden>In GTA</button>
         </div>
         <div class="panes">
           <section class="pane" data-pane="gameplay">
@@ -364,6 +365,10 @@
               <tbody id="axisRows"></tbody>
             </table>
             <button type="button" class="chip" id="resetControls" data-nav>Reset controls</button>
+          </section>
+          <section class="pane" data-pane="gta" hidden>
+            <p class="help">Show over GTA changes the next time you open Rock Hard. The rest changes at once, unless it says otherwise.</p>
+            <div id="gtaRows"></div>
           </section>
         </div>
       </div>

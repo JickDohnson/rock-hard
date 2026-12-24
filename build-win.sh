@@ -22,10 +22,11 @@ unzip -q "$ZIP" -d "$M/app" -x 'locales/*' 'resources/default_app.asar'
 unzip -q "$ZIP" 'locales/en-US.pak' -d "$M/app"
 mv "$M/app/electron.exe" "$M/app/rock-hard.exe"
 cp .cache/win/out/rock-hard.dll "$OUT/"
-cp mod/icon.rgba mod/console/console-page.bgr mod/console/console-tile.rgba mod/console/console-marks.a8 LICENSE "$M/"
+cp mod/icon.rgba mod/label.rgba mod/console/console-page.bgr mod/console/console-tile.rgba mod/console/console-marks.a8 LICENSE "$M/"
 PAGE="$M/app/resources/app/game"
 mkdir -p "$PAGE" "$M/licenses"
-cp .cache/win/minhook/LICENSE.txt "$M/licenses/MinHook.txt"; cp .cache/win/DirectX-Headers/LICENSE "$M/licenses/DirectX-Headers.txt"
+cp .cache/win/minhook/LICENSE.txt "$M/licenses/MinHook.txt"; cp .cache/win/DirectX-Headers/LICENSE "$M/licenses/DirectX-Headers.txt"; cp mod/VISE-LICENSE.txt "$M/licenses/VISE.txt"
+cp mod/README-windows.txt "$OUT/README.txt"
 cp app/*.js app/glass.html app/package.json "$M/app/resources/app/"
 if [ $DEMO = 1 ]; then cp -r game/Bridge/wwwroot/. demo/. "$PAGE/"; echo "packed in: the test song"
 else cp -r "$PUBLISHED/." "$PAGE/"; find "$PAGE" \( -name '*.br' -o -name '*.gz' -o -name '*.pdb' \) -delete; echo "packed in: the game"; fi

@@ -1,7 +1,7 @@
 // Rock Hard for the in-game phone. Started by the mod, never by hand.
 // It draws the web game off screen and sends the pictures to the mod; the mod sends back the pad and keys.
 //   in  (stdin)  show | hide | set <offset ms> <fps> | pad <ns> <buttons> <lx> <ly> <rx> <ry> <lt> <rt>
-//                | glass gone, when GTA doesn't draw the phone | mouse <x> <y> <buttons> <wheel>, on the page | glass <8 corners> <frame w> <h> <ns> | beat <number> <ns> <ns between draws> | key <vk> <down> <repeat> <mods> <utf-8 hex>.  End of input: quit.
+//                | glass gone, when GTA doesn't draw the phone | mouse <x> <y> <buttons> <wheel>, on the page | glass <8 corners> <frame w> <h> <ns> [<which frame>] | beat <number> <ns> <ns between draws> | key <vk> <down> <repeat> <mods> <utf-8 hex>.  End of input: quit.
 //   out (stdout) "RH ready", "RH exit"
 //   out (fd 3)   pictures: "RHFR", width, height, bytes (u32, little endian), then BGRA, top row first
 const { app, BrowserWindow, ipcMain, protocol, screen, session } = require("electron");
@@ -55,7 +55,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: "rockhard", privileges: { standa
 
 const say = (line) => output.write(`RH ${line}\n`);
 const mouse = { x: -1, y: -1, buttons: 0, count: 0, last: "", when: 0, px: 0, py: 0 };
-let ahead = 10;                                     // glass.js: how far ahead to place the game
+let steps = false, ahead = 10;                                     // glass.js: how far ahead to place the game
 let song = false;                                   // a song is running, in step with GTA's draws
 let win = null, page = null, shown = false,          // page: the game's, in the window itself or inside glass.html
      offset = 50, fps = 60, loaded = false, lastPad = null;
@@ -63,22 +63,32 @@ let win = null, page = null, shown = false,          // page: the game's, in the
 // ---------------------------------------------------------------- pictures
 // Chromium can hand over more pictures than asked for, and the mod can fall behind: only the newest waits.
 let sending = false, next = null, timer = null, sentAt = 0;
-function sendPicture(image) { next = image; pump(); }
+const took = { from: 0, painted: 0, sent: 0, copy: 0, send: 0 };       // for the mod's log, every ten seconds of a song
+function told() {
+  const now = performance.now(), s = (now - took.from) / 1000;
+  if (s < 10) return;
+  if (s < 11) say(`pictures: ${Math.round(took.painted / s)} painted a second, ${Math.round(took.sent / s)} sent, ${(took.copy / Math.max(1, took.sent)).toFixed(1)} ms to copy and ${(took.send / Math.max(1, took.sent)).toFixed(1)} ms to send each`);
+  Object.assign(took, { from: now, painted: 0, sent: 0, copy: 0, send: 0 });
+}
+function sendPicture(image) { if (song) { took.painted++; told(); } next = image; pump(); }
 function pump() {
   if (sending || timer || !next) return;
   const wait = sentAt + (song ? 4 : 1000 / menuRate() - 3) - performance.now();
   if (wait > 0) { timer = setTimeout(() => { timer = null; pump(); }, wait); return; }
+  const copying = performance.now();
   const pixels = next.toBitmap();                   // BGRA
-  next = null; sending = true; sentAt = performance.now();
+  next = null; sending = true;
+  const begun = performance.now(); took.copy += begun - copying; took.sent++;
+  sentAt = begun;
   const head = Buffer.alloc(16);
   head.write("RHFR"); head.writeUInt32LE(W, 4); head.writeUInt32LE(H, 8); head.writeUInt32LE(pixels.length, 12);
-  if (WINDOWS) { pictures.write(head); pictures.write(pixels, () => { sending = false; pump(); }); return; }
+  if (WINDOWS) { pictures.write(head); pictures.write(pixels, () => { took.send += performance.now() - begun; sending = false; pump(); }); return; }
   const write = (buf, done) => fs.write(PICTURES, buf, (err, n) => {
     if (err?.code === "EAGAIN") return setTimeout(() => write(buf, done), 1);
     if (err) return app.exit(0);                    // the mod has gone
     n < buf.length ? write(buf.subarray(n), done) : done();
   });
-  write(head, () => write(pixels, () => { sending = false; pump(); }));
+  write(head, () => write(pixels, () => { took.send += performance.now() - begun; sending = false; pump(); }));
 }
 
 // ---------------------------------------------------------------- the page
@@ -155,6 +165,7 @@ async function start() {
   // In a song the page looks for GTA's next draw more often. It still draws only once for each.
   ipcMain.on("song", (_e, on) => { song = !!on; if (!over) wc.setFrameRate(song ? 120 : menuRate()); });
   ipcMain.on("menus", (_e, on) => say(`menus ${on ? 1 : 0}`));
+  ipcMain.on("config", (_e, key, value) => { if (/^[a-z_]{1,40}$/.test(key) && Number.isFinite(value)) say(`config ${key} ${Math.round(value)}`); });
   ipcMain.on("pace", (_e, text) => { if (typeof text === "string") say(text.slice(0, 200)); });
   wc.debugger.attach("1.3");
   if (!over) wc.setFrameRate(menuRate());
@@ -198,7 +209,8 @@ function state() {
 const commands = {
   show() { shown = true; state(); },
   hide() { shown = false; next = null; state(); },
-  set(ms, rate, lead) {
+  set(ms, rate, lead, by) {
+    steps = by === "1";
     ahead = Math.max(-60, Math.min(60, Number(lead) || 0));
     offset = Math.max(0, Math.min(250, Number(ms) || 0)); fps = Math.max(10, Math.min(over ? 240 : 60, Number(rate) || 60)); state(); },
   pad(ns, ...v) {
@@ -229,16 +241,20 @@ const commands = {
   glass(...v) {
     if (!loaded || !shown || !over) return;
     if (v[0] === "gone") return win.webContents.send("glass", { gone: true });
-    win.webContents.send("glass", { q: v.slice(0, 8).map(Number), w: Number(v[8]), h: Number(v[9]), lead: ahead, ms: Number(v[10]) / 1e6 });
+    win.webContents.send("glass", { q: v.slice(0, 8).map(Number), w: Number(v[8]), h: Number(v[9]), lead: ahead, ms: Number(v[10]) / 1e6, n: Number(v[11]) || 0, steps });
   },
   window(...v) { where = v.map(Number); cover(); },
+  setup(hex) {                                      // on Windows: the mod's settings, for the page's own settings screen
+    try { setup = JSON.parse(Buffer.from(hex, "hex").toString("utf8")); } catch { return; }
+    if (loaded) tell({ kind: "setup", list: setup });
+  },
   key(vk, down, repeat, mods, hex) {
     if (!loaded) return;
     const k = keyOf(Number(vk), Number(mods), hex ? Buffer.from(hex, "hex").toString("utf8") : "");
     if (k) page.debugger.sendCommand("Input.dispatchKeyEvent", { ...k, type: down === "1" ? (k.text ? "keyDown" : "rawKeyDown") : "keyUp", text: down === "1" ? k.text : undefined, autoRepeat: repeat === "1" }).catch(() => {});
   },
 };
-let rest = "";
+let setup = null, rest = "";
 input.setEncoding("utf8");
 input.on("data", (chunk) => {
   rest += chunk;

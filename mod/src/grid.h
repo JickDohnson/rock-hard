@@ -9,16 +9,22 @@
 // no app of that number, so A on it does nothing there, and opens Rock Hard here.
 //
 // The phone is only listened to, through PengVIn's native_watch, so other mods that do the same are not in the way.
+// On the Windows ports win/natives.h is in its place.
 #pragma once
 #include "pengvin_abi.h"
+#include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <functional>
+#include <mutex>
 #include <string>
+#ifndef _WIN32
 #include <unistd.h>
+#endif
 #include <utility>
 #include <vector>
 
@@ -37,7 +43,16 @@ class Grid {
     bool on = false;
     uintptr_t image = 0;
 
-    // Script thread only, but for the atomics.
+    std::recursive_mutex mx;                         // on Windows the ticks may come on another thread than the script's
+#ifdef _WIN32
+    static bool is_there(const std::string& path) { return win::there(path); }
+    static void forget(const std::string& path) { win::drop(path); }
+#else
+    static bool is_there(const std::string& path) { return access(path.c_str(), F_OK) == 0; }
+    static void forget(const std::string& path) { unlink(path.c_str()); }
+#endif
+
+    // Under the lock, but for the atomics.
     struct Screen { uint64_t object, kind; uint32_t hash; };
     std::vector<Screen> screens;                     // oldest first
     uint64_t home = 0;
@@ -49,6 +64,7 @@ class Grid {
     // The icon and the name, over the stock ones.
     std::vector<uint8_t> icon, label;                // 256 x 256, and LABEL_W x LABEL_H
     static constexpr int LABEL_W = 184, LABEL_H = 64;
+    Clock::time_point again_at{};                    // when to try once more
     int shown = -1;                                  // what is laid now: slot * 2 + chosen
 
     // PengVIn's own reader: false, never a fault. Not process_vm_readv, which reads the game's code but not its data:
@@ -199,6 +215,7 @@ class Grid {
     struct Call { uint64_t hash = 0, args[KEPT]{}; uint32_t n = 0; } call;
     static bool before(uintptr_t self, uint64_t hash, const uint64_t* args, uint32_t n, uint64_t*) {
         Grid& g = *reinterpret_cast<Grid*>(self);
+        std::lock_guard l(g.mx);
         g.call.hash = args ? hash : 0; g.call.n = args ? std::min(n, KEPT) : 0;
         for (uint32_t i = 0; i < g.call.n; ++i) g.call.args[i] = args[i];
         if (hash == CLOSE && g.call.n >= 1) g.closed(g.call.args[0]);              // while it is still there
@@ -206,6 +223,7 @@ class Grid {
     }
     static void after(uintptr_t self, uint64_t hash, const uint64_t*, uint32_t, const uint64_t* results) {
         Grid& g = *reinterpret_cast<Grid*>(self);
+        std::lock_guard l(g.mx);
         const Call c = g.call;
         if (c.hash != hash || !c.n) return;
         g.call.hash = 0;
@@ -251,7 +269,7 @@ class Grid {
             if (b > a) parts.push_back({uint32_t(left + a), uint32_t(top + y), uint32_t(left + b), uint32_t(top + y + 1)});
         }
         TextureLayer t{sizeof t, 512, 1024, uint32_t(parts.size()), px.data(), px.size(), reinterpret_cast<const uint32_t(*)[4]>(parts.data())};
-        host->texture_layers.set(host->texture_layers.ctx, &t);
+        if (!host->texture_layers.set(host->texture_layers.ctx, &t)) { shown = -1; again_at = Clock::now() + std::chrono::milliseconds(50); }    // the phone may not have been drawn yet
     }
     static bool load(const std::string& path, std::vector<uint8_t>& to, size_t n) {
         to.resize(n); FILE* f = std::fopen(path.c_str(), "rb"); const bool ok = f && std::fread(to.data(), 1, n, f) == n; if (f) std::fclose(f); return ok;
@@ -267,30 +285,34 @@ public:
         if (!load(path(h->mod_dir, "/icon.rgba"), icon, 256 * 256 * 4) || !load(path(h->mod_dir, "/label.rgba"), label, size_t(LABEL_W * LABEL_H) * 4)) return say("no icon on the phone: its pictures are missing");
         mark = path(h->data_dir, "/adding-the-icon");
         // Still there from the last time: GTA ended within seconds of an app being added.
-        if (access(mark.c_str(), F_OK) == 0) { trouble = "Rock Hard's phone icon is off: GTA closed right after it was added last time. F8 still works. To try again, turn Icon on the phone off and on."; return say("no icon on the phone: GTA ended right after it was added the last time"); }
+        if (is_there(mark)) { trouble = "Rock Hard's phone icon is off: GTA closed right after it was added last time. F8 still works. To try again, turn Icon on the phone off and on."; return say("no icon on the phone: GTA ended right after it was added the last time"); }
         for (const Function& f : FUNCTION) { uint8_t b[21]{}; if (!image || !read(image + f.at, b, f.length) || std::memcmp(b, f.begins, f.length)) return say("no icon on the phone: this isn't the game version it is made for"); }
         if (!h->native_watch.watch) return;
         for (const uint64_t hash : {OPEN, CLOSE, CLEARED, TEXT, PEEK}) {
             const NativeWatch w{sizeof w, hash, before, after, reinterpret_cast<uintptr_t>(this)};
-            if (!h->native_watch.watch(h->native_watch.ctx, &w)) return say("no icon on the phone: PengVIn doesn't know one of the phone's calls");
+            if (!h->native_watch.watch(h->native_watch.ctx, &w)) return say("no icon on the phone: the phone's calls can't be heard here");
         }
         on = true;
         say("the phone's home screen is followed");
     }
     std::string trouble;                             // for the player, once they are in the game
-    void again() { if (!mark.empty()) unlink(mark.c_str()); }      // the setting was turned on again
+    void again() { if (!mark.empty()) forget(mark); }      // the setting was turned on again
     // Script thread, every tick. free: the phone's screen isn't in use by Rock Hard. True when it was picked on the phone.
     bool tick(bool free) {
         if (!on) return false;
-        if (marked && Clock::now() - added > std::chrono::seconds(6)) { marked = false; unlink(mark.c_str()); }
-        const bool here = free && slot >= 0 && !reminders && at_home() && !vise();
-        const int what = here ? slot * 2 + chosen : -1;
+        bool here; int what;
+        {
+            std::lock_guard l(mx);
+            if (marked && Clock::now() - added > std::chrono::seconds(6)) { marked = false; forget(mark); }
+            here = free && slot >= 0 && !reminders && at_home() && !vise();
+            what = here ? slot * 2 + chosen : -1;
+        }
         if (!free) shown = -1;                       // its own pictures are there now, and it clears them
-        else if (what != shown) lay(what);
+        else if (what != shown && (what < 0 || Clock::now() >= again_at)) lay(what);
         return launch.exchange(false) && here;
     }
     // Input thread: would A open Rock Hard now?
     bool picked() const { return on && chosen; }
     void pick() { launch = true; }
-    void stop() { if (marked) { marked = false; unlink(mark.c_str()); } }            // GTA ends as it should
+    void stop() { std::lock_guard l(mx); if (marked) { marked = false; forget(mark); } }            // GTA ends as it should
 };

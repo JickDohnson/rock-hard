@@ -1,0 +1,27 @@
+log ready
+phone 1
+wait 1000
+press 77
+log started the game
+log TEST menu
+wait 1000
+pad 4
+wait 200
+pad 0
+log TEST songs
+wait 800
+pad 4
+wait 200
+pad 0
+log TEST setup
+wait 800
+pad 4
+wait 200
+pad 0
+log TEST song started
+wait 14000
+fps
+wait 9000
+fps
+press 77
+wait 1500

@@ -5,6 +5,7 @@
 // VISE if it is there, the settings from an ini file. The port loads rock-hard.dll from its mods folder.
 #include "gpu.h"
 #include "input.h"
+#include "natives.h"
 #include "shim.h"
 #include <deque>
 #include <sstream>
@@ -38,7 +39,7 @@ struct Setting {
     std::string key, label, about;
     std::vector<std::string> options;       // a choice's
     enum Kind { BOOL, INT, CHOICE } kind;
-    int64_t value, usual, min = 0, max = 1;
+    int64_t value, usual, min = 0, max = 1, step = 1;
     void (*on_bool)(uintptr_t, uint32_t, bool) = nullptr;
     void (*on_int)(uintptr_t, uint32_t, int64_t) = nullptr;
     void (*on_choice)(uintptr_t, uint32_t, uint32_t) = nullptr;
@@ -121,6 +122,34 @@ void follow_ini() {
         if (s.on_choice) s.on_choice(s.user, id, uint32_t(s.value));
     }
 }
+// PengVIn shows these in GTA's own menu. Here the game's settings screen has them (its tab "In GTA"): it gets the list, and
+// says what was changed. That comes on another thread, and is done on ours.
+std::mutex wish_mx;
+std::deque<std::pair<std::string, int64_t>> wishes;
+void follow_wishes() {
+    std::deque<std::pair<std::string, int64_t>> all;
+    { std::lock_guard l(wish_mx); all.swap(wishes); }
+    bool any = false;
+    for (const auto& [key, v] : all) {
+        Setting s;
+        uint32_t id = 0;
+        {
+            std::lock_guard l(set_mx);
+            for (size_t i = 0; i < settings.size() && !id; ++i) if (settings[i].key == key) {
+                const int64_t to = std::clamp(v, settings[i].min, settings[i].max);
+                if (to == settings[i].value) break;
+                settings[i].value = to; s = settings[i]; id = uint32_t(i + 1);
+            }
+        }
+        if (!id) continue;
+        any = true;
+        say("setting " + key + " is " + std::to_string(s.value) + " now");
+        if (s.on_bool) s.on_bool(s.user, id, s.value != 0);
+        if (s.on_int) s.on_int(s.user, id, s.value);
+        if (s.on_choice) s.on_choice(s.user, id, uint32_t(s.value));
+    }
+    if (any) write_ini();
+}
 int64_t value_of(uint32_t id) { std::lock_guard l(set_mx); return id && id <= settings.size() ? settings[id - 1].value : 0; }
 
 // ---------------------------------------------------------------- VISE, if it is there
@@ -191,8 +220,8 @@ void fill() {
         s.on_bool = f; s.user = user;
         return add_setting(std::move(s));
     };
-    host.config.register_int = [](uintptr_t, Utf8 key, Utf8 label, Utf8 about, int64_t v, int64_t min, int64_t max, int64_t, void (*f)(uintptr_t, uint32_t, int64_t), uintptr_t user) {
-        Setting s{str(key), str(label), str(about), {}, Setting::INT, v, v, min, max};
+    host.config.register_int = [](uintptr_t, Utf8 key, Utf8 label, Utf8 about, int64_t v, int64_t min, int64_t max, int64_t step, void (*f)(uintptr_t, uint32_t, int64_t), uintptr_t user) {
+        Setting s{str(key), str(label), str(about), {}, Setting::INT, v, v, min, max, step};
         s.on_int = f; s.user = user;
         return add_setting(std::move(s));
     };
@@ -213,6 +242,11 @@ void fill() {
     host.frames.request = [](uintptr_t, uint32_t seq, bool part, const uint32_t (*r)[4]) { gpu::request(seq, part, r); };
     host.frames.has_ready = [](uintptr_t) { return gpu::has_ready(); };
     host.frames.take = [](uintptr_t, void (*f)(uintptr_t, uint32_t, uint32_t, uint32_t, bool, const uint32_t (*)[4], const uint8_t*, size_t), uintptr_t user) { return gpu::take(f, user); };
+    // The icon on the phone. VISE has a way of its own for that, and needs the phone's calls to itself.
+    natives::say = say;
+    if (GetModuleHandleW(L"vise_core.dll")) say("the icon on the phone is VISE's to add");
+    else if (!(natives::title = natives::find_title())) say("no icon on the phone: GTA isn't found in here");
+    else { host.title_base = natives::title; host.memory.read = natives::read; host.native_watch.watch = natives::watch; }
     host.input_ext.inject_key = [](uintptr_t, uint8_t vk, bool down) { return input::inject(vk, down); };
     host.texture_layers.set = [](uintptr_t, const TextureLayer* t) { return gpu::set_layer(t); };
     host.texture_layers.clear = [](uintptr_t, uint32_t w, uint32_t h) { return gpu::clear_layer(w, h); };
@@ -266,6 +300,7 @@ DWORD WINAPI run(void*) {
     write_ini();
     if (!gpu::install()) { say("ERROR: GTA's screens can't be reached, so Rock Hard stays off"); return 0; }
     input::hook_keys();
+    input::hook_mouse();
     static std::atomic<bool> on{true};
     std::thread([] { gpu::work_loop(on); }).detach();
     std::thread([] { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL); input::poll(on); }).detach();
@@ -276,6 +311,7 @@ DWORD WINAPI run(void*) {
     int minutes = 0;
     for (;; Sleep(16)) {
         const ULONGLONG now = GetTickCount64();
+        follow_wishes();
         if (now - slow > 1000) {
             slow = now;
             gpu::hook_wanted();
@@ -312,6 +348,22 @@ uint64_t now_ns() {                         // as libuv does for process.hrtime
     return n / f * 1000000000u + n % f * 1000000000u / f;
 }
 void capture(bool on) { input::capture(on); }
+bool there(const std::string& path) { return GetFileAttributesW(wide(path).c_str()) != INVALID_FILE_ATTRIBUTES; }
+void drop(const std::string& path) { DeleteFileW(wide(path).c_str()); }
+std::string settings_list() {
+    const auto q = [](const std::string& t) { std::string o = "\""; for (char c : t) { if (c == '"' || c == '\\') o += '\\'; o += c; } return o + "\""; };
+    std::string t = "[";
+    std::lock_guard l(set_mx);
+    for (const Setting& s : settings) {
+        if (s.key == "window_monitor") continue;
+        t += std::string(t.size() > 1 ? "," : "") + "{\"key\":" + q(s.key) + ",\"label\":" + q(s.label) + ",\"about\":" + q(s.about) + ",\"kind\":" + (s.kind == Setting::BOOL ? "\"bool\"" : s.kind == Setting::INT ? "\"int\"" : "\"choice\"")
+           + ",\"value\":" + std::to_string(s.value) + ",\"min\":" + std::to_string(s.min) + ",\"max\":" + std::to_string(s.max) + ",\"step\":" + std::to_string(s.step) + ",\"options\":[";
+        for (size_t i = 0; i < s.options.size(); ++i) t += (i ? "," : "") + q(s.options[i]);
+        t += "]}";
+    }
+    return t + "]";
+}
+void wish(const std::string& key, int64_t value) { std::lock_guard l(wish_mx); if (wishes.size() < 100) wishes.push_back({key, value}); }
 std::string window_place() {
     const HWND w = input::window;
     if (!w) return "";
@@ -322,6 +374,7 @@ std::string window_place() {
     if (was) SetThreadDpiAwarenessContext(was);
     return ok ? std::to_string(p.x) + " " + std::to_string(p.y) + " " + std::to_string(r.right) + " " + std::to_string(r.bottom) : "";
 }
+void frame_taken(uint64_t& ns, uint64_t& number) { ns = gpu::shot_ns; number = gpu::shot_number; }
 FILE* open_file(const char* path, const char* mode) { return _wfopen(wide(path).c_str(), wide(mode).c_str()); }
 }  // namespace win
 

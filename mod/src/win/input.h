@@ -14,6 +14,7 @@
 #include <chrono>
 #include <cstring>
 #include <functional>
+#include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
@@ -53,7 +54,11 @@ inline bool readable(const void* at, size_t n) {
     if (!VirtualQuery(at, &m, sizeof m) || m.State != MEM_COMMIT || m.Protect & (PAGE_NOACCESS | PAGE_GUARD)) return false;
     return static_cast<const char*>(at) + n <= static_cast<const char*>(m.BaseAddress) + m.RegionSize;
 }
+// One at a time. GTA's thread and ours both come here, for tables that can lie on one page: the one that was done first
+// made the page read-only again under the other, and GTA crashed. Seen on VODKA 0.9.2.
+inline std::mutex swap_mx;
 template <class F> bool swap_slot(void** slot, F ours, F& was) {
+    std::lock_guard l(swap_mx);
     if (!readable(slot, 8)) return false;
     DWORD old = 0;
     if (!VirtualProtect(slot, 8, PAGE_READWRITE, &old)) return false;
@@ -187,6 +192,54 @@ inline SHORT WINAPI my_async(int vk) {
     if (captured ? !held[vk] : hidden[vk] || eaten[vk] || eaten[plain]) return 0;
     return pressed[vk] ? SHORT(0x8000) : s;
 }
+// The mouse's raw movement. VODKA asks for it on a thread and a window of its own, so nothing of it passes GTA's window.
+// Whichever way a port has, it fetches the numbers with one of these two. A button that is let go is still told, or it
+// would stick in GTA.
+inline UINT(WINAPI* was_raw)(HRAWINPUT, UINT, LPVOID, PUINT, UINT) = nullptr;
+inline UINT(WINAPI* was_raws)(PRAWINPUT, PUINT, UINT) = nullptr;
+inline void keep_still(RAWINPUT& r) {
+    if (r.header.dwType != RIM_TYPEMOUSE) return;
+    RAWMOUSE& m = r.data.mouse;
+    const USHORT ups = m.usButtonFlags & (RI_MOUSE_LEFT_BUTTON_UP | RI_MOUSE_RIGHT_BUTTON_UP | RI_MOUSE_MIDDLE_BUTTON_UP | RI_MOUSE_BUTTON_4_UP | RI_MOUSE_BUTTON_5_UP);
+    m.usFlags = MOUSE_MOVE_RELATIVE; m.lLastX = m.lLastY = 0; m.ulRawButtons = 0; m.usButtonData = 0; m.usButtonFlags = ups;
+}
+inline UINT WINAPI my_raw(HRAWINPUT h, UINT what, LPVOID to, PUINT size, UINT header) {
+    const UINT n = was_raw(h, what, to, size, header);
+    if (captured && to && what == RID_INPUT && n != UINT(-1) && n >= sizeof(RAWINPUTHEADER) + sizeof(RAWMOUSE)) keep_still(*static_cast<RAWINPUT*>(to));
+    return n;
+}
+inline UINT WINAPI my_raws(PRAWINPUT to, PUINT size, UINT header) {
+    const UINT n = was_raws(to, size, header);
+    if (captured && to && n != UINT(-1)) { PRAWINPUT r = to; for (UINT i = 0; i < n; ++i) { keep_still(*r); r = reinterpret_cast<PRAWINPUT>((reinterpret_cast<uintptr_t>(r) + r->header.dwSize + 7) & ~uintptr_t(7)); } }
+    return n;
+}
+// The pointer is the player's meanwhile: the port can't put it back in the middle or lock it in. It gets its lock after.
+inline BOOL(WINAPI* was_place)(int, int) = nullptr;
+inline BOOL(WINAPI* was_clip)(const RECT*) = nullptr;
+inline std::mutex clip_mx;
+inline RECT clip_wanted{};
+inline bool clip_waits = false;
+inline BOOL WINAPI my_place(int x, int y) { return captured ? TRUE : was_place(x, y); }
+inline BOOL WINAPI my_clip(const RECT* r) {
+    std::lock_guard l(clip_mx);
+    if (!captured) { clip_waits = false; return was_clip(r); }
+    clip_waits = r != nullptr;
+    if (r) { clip_wanted = *r; return TRUE; }
+    return was_clip(nullptr);
+}
+inline void clip_again() { std::lock_guard l(clip_mx); if (clip_waits && !captured && was_clip) was_clip(&clip_wanted); clip_waits = false; }
+inline void hook_mouse() {
+    const auto hook = [](const char* name, void* ours, void** was) {
+        void* f = reinterpret_cast<void*>(GetProcAddress(GetModuleHandleA("user32.dll"), name));
+        MH_STATUS e = MH_CreateHook(f, ours, was);
+        if (e == MH_OK) e = MH_EnableHook(f);
+        say(std::string("controls: the mouse, ") + name + ": " + MH_StatusToString(e));
+    };
+    hook("GetRawInputData", reinterpret_cast<void*>(&my_raw), reinterpret_cast<void**>(&was_raw));
+    hook("GetRawInputBuffer", reinterpret_cast<void*>(&my_raws), reinterpret_cast<void**>(&was_raws));
+    hook("SetCursorPos", reinterpret_cast<void*>(&my_place), reinterpret_cast<void**>(&was_place));
+    hook("ClipCursor", reinterpret_cast<void*>(&my_clip), reinterpret_cast<void**>(&was_clip));
+}
 inline void hook_keys() {
     void* f = reinterpret_cast<void*>(GetProcAddress(GetModuleHandleA("user32.dll"), "GetAsyncKeyState"));
     MH_STATUS e = MH_CreateHook(f, reinterpret_cast<void*>(&my_async), reinterpret_cast<void**>(&was_async));
@@ -213,6 +266,7 @@ inline LRESULT CALLBACK proc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
             CallWindowProcW(was_proc, w, WM_KILLFOCUS, 0, 0);
         } else if (GetForegroundWindow() == w) {
             CallWindowProcW(was_proc, w, WM_SETFOCUS, 0, 0);
+            clip_again();
             if (mouse_was_caught.exchange(false)) {     // and takes it again with a click, which does nothing else
                 POINT p{};
                 GetCursorPos(&p);

@@ -121,6 +121,29 @@ public:
         queue.clear();
         waiting = 0;
     }
+    // GTA fills the card and the processor, and its port's threads go before a usual program's. A song's pictures are
+    // little work, but each is for one of GTA's frames and worth nothing after it. So all of the program's processes go
+    // a step ahead, on the processor and on the card, and Windows doesn't slow them for having no window in front.
+    // Again now and then, as new ones may have come. Returns how many it could do it for.
+    int hurry(bool on) {
+        if (!job) return 0;
+        struct { JOBOBJECT_BASIC_PROCESS_ID_LIST list; ULONG_PTR more[31]; } ids{};
+        if (!QueryInformationJobObject(job, JobObjectBasicProcessIdList, &ids, sizeof ids, nullptr) && GetLastError() != ERROR_MORE_DATA) return 0;
+        // A documented call of gdi32 (d3dkmthk.h). 2 is normal, 3 a step above.
+        static const auto on_card = reinterpret_cast<LONG(WINAPI*)(HANDLE, int)>(reinterpret_cast<void*>(GetProcAddress(GetModuleHandleW(L"gdi32.dll"), "D3DKMTSetProcessSchedulingPriorityClass")));
+        int done = 0;
+        for (DWORD i = 0; i < ids.list.NumberOfProcessIdsInList; ++i) {
+            const HANDLE p = OpenProcess(PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION, FALSE, DWORD(ids.list.ProcessIdList[i]));
+            if (!p) continue;
+            const bool cpu = SetPriorityClass(p, on ? ABOVE_NORMAL_PRIORITY_CLASS : NORMAL_PRIORITY_CLASS);
+            const bool card = on_card && on_card(p, on ? 3 : 2) >= 0;
+            PROCESS_POWER_THROTTLING_STATE t{PROCESS_POWER_THROTTLING_CURRENT_VERSION, on ? 5u : 0u, 0};   // 1: speed, 4: timers. Both kept as asked for
+            SetProcessInformation(p, ProcessPowerThrottling, &t, sizeof t);
+            done += cpu && card;
+            CloseHandle(p);
+        }
+        return done;
+    }
     DWORD exit_code() const { DWORD c = 0; return process && GetExitCodeProcess(process, &c) ? c : 0; }
 
 private:

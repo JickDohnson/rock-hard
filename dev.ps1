@@ -51,6 +51,7 @@ function Copy-App($mod) {
     if (-not (Test-Path $app)) { throw "$mod isn't Rock Hard's folder" }
     Copy-Item app/*.js, app/glass.html, app/package.json $app -Force
     Copy-Item game/Bridge/wwwroot/* (Join-Path $app "game") -Recurse -Force
+    Copy-Item mod/icon.rgba, mod/label.rgba $mod -Force
 }
 
 switch ($Do) {

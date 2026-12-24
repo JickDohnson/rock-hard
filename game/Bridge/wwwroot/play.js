@@ -806,17 +806,18 @@ tagBox.append(...[0, 1, 2].map(() => Object.assign(document.createElement("i"), 
 tagBox.style.display = "none";
 document.body.append(tagBox);
 // Every ten seconds of a song in a window, for the mod's log: how fast and how evenly it was drawn.
-let paceGaps = [], paceLast = 0;
-function paced(now) {
+// On the phone's own screen also how long after GTA's draw a picture is begun, and how long the page works on it.
+let paceGaps = [], paceLast = 0, paceBegun = 0, paceWork = 0;
+function paced(now, begun = 0) {
   const gap = now - paceLast;
   paceLast = now;
-  if (gap > 500) { paceGaps = []; return; }
-  paceGaps.push(gap);
+  if (gap > 500) { paceGaps = []; paceBegun = 0; paceWork = perfStats.update + perfStats.hud + perfStats.draw; return; }
+  paceGaps.push(gap); paceBegun += begun;
   const all = paceGaps.reduce((a, b) => a + b, 0);
   if (all < 10000) return;
   const n = paceGaps.length, mean = all / n;
-  globalThis.phonePace?.(`window: ${Math.round(1000 / mean)} frames a second, slowest ${Math.max(...paceGaps).toFixed(0)} ms, late ${paceGaps.filter((g) => g > mean * 1.6).length} of ${n}`);
-  paceGaps = [];
+  globalThis.phonePace?.(`${begun ? "phone" : "window"}: ${Math.round(1000 / mean)} frames a second, slowest ${Math.max(...paceGaps).toFixed(0)} ms, late ${paceGaps.filter((g) => g > mean * 1.6).length} of ${n}${begun ? `, begun ${(paceBegun / n).toFixed(1)} ms after GTA's draw` : ""}, ${((perfStats.update + perfStats.hud + perfStats.draw - paceWork) / n).toFixed(1)} ms of work each`);
+  paceGaps = []; paceBegun = 0; paceWork = perfStats.update + perfStats.hud + perfStats.draw;
 }
 function tagPicture(n) {
   tagBox.style.display = n ? "flex" : "none";
@@ -839,6 +840,7 @@ function frame(now, id) {
     const next = beat.at + beat.period * 1.5;
     if (next - drawnFor < 800 / (globalThis.pictureRate || 60) && next > drawnFor) return;   // the "Phone frame rate" setting
     beatDone = beat.n; at = drawnFor = next; tagPicture(beat.n);
+    paced(performance.now(), Math.max(0.1, performance.now() - beat.at));
   }
   // In a window of its own: every refresh of the monitor, or every second or third to stay under the setting.
   if (globalThis.windowRate) {

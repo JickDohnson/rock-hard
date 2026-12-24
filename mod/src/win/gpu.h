@@ -14,6 +14,7 @@
 #include "MinHook.h"
 #include "../pengvin_abi.h"
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -116,10 +117,12 @@ struct Layer {
     std::vector<Spot> when;                 // painted only while GTA's own picture has these colours there
     uint32_t needed = 0;
     bool there = true;
+    std::vector<std::array<uint32_t, 4>> parts;      // only these of it: left, top, right, bottom. None: all
     std::vector<uint8_t> blend, under;      // the picture with its alpha, and GTA's beneath it, last seen
     int64_t under_at = -1000000;
 };
-struct Count { uint32_t w = 0, h = 0; bool set = false; uint64_t laid = 0; std::shared_ptr<Layer> whole; };   // a texture layer
+// A texture layer: a whole picture, or parts of one. Both stay when they are not shown, as the card may still be reading them.
+struct Count { uint32_t w = 0, h = 0; bool set = false; uint64_t laid = 0; std::shared_ptr<Layer> whole, parted; Layer* on = nullptr; };
 struct Seen { uint64_t id = 0; uint32_t w = 0, h = 0; uint64_t draws = 0; int64_t last = 0; };
 
 inline std::mutex mx;                       // all of these
@@ -222,7 +225,8 @@ inline void copy_in(ID3D12GraphicsCommandList* list, ID3D12Resource* to, DXGI_FO
     b.pResource = l.shown->res;
     b.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
     b.PlacedFootprint.Footprint = {format, l.pw, l.ph, 1, pitch_of(l.pw)};
-    list->CopyTextureRegion(&a, l.x, l.y, 0, &b, nullptr);
+    if (l.parts.empty()) return list->CopyTextureRegion(&a, l.x, l.y, 0, &b, nullptr);
+    for (const auto& p : l.parts) { const D3D12_BOX box{p[0], p[1], 0, p[2], p[3], 1}; list->CopyTextureRegion(&a, l.x + p[0], l.y + p[1], 0, &b, &box); }
 }
 
 inline bool is_screen(const D3D12_RESOURCE_DESC& d) {
@@ -258,7 +262,7 @@ inline void drawn(ID3D12GraphicsCommandList* list, ID3D12Resource* r, const D3D1
         return true;
     };
     std::vector<Layer*> paint;
-    for (Count& c : counts) if (c.set && c.w == w && c.h == h) { ++c.laid; if (c.whole && c.whole->shown) paint.push_back(c.whole.get()); }
+    for (Count& c : counts) if (c.set && c.w == w && c.h == h) { ++c.laid; if (c.on && c.on->shown) paint.push_back(c.on); }
     for (const auto& layer : layers) {
         if (layer->w != w || layer->h != h) continue;
         if (layer->on_read && layer->rw && now - layer->read_at >= int64_t(layer->every) && read(layer, Read::USER, layer->rx, layer->ry, layer->rw, layer->rh)) layer->read_at = now;
@@ -298,13 +302,16 @@ struct Shot {
     uint32_t seq = 0, x = 0, y = 0, w = 0, h = 0, full_w = 0, full_h = 0;
     bool part = false, busy = false;
     DXGI_FORMAT format = DXGI_FORMAT_UNKNOWN;
-    uint64_t order = 0;
+    uint64_t order = 0, number = 0;
 };
 inline std::mutex shot_mx;                  // all below
 inline Shot shots[4];
 inline bool asked = false, asked_part = false;
 inline uint32_t asked_seq = 0, asked_rect[4]{};
 inline uint64_t shot_order = 0;
+// Whoever asks again and again wants every frame. While it looks at one it can't ask, and one in five was missed.
+inline ULONGLONG asked_at = 0, asked_until = 0;
+inline std::atomic<uint64_t> shot_number{0}, shot_ns{0};   // of the one taken last: which of GTA's frames, and when it was done
 inline std::vector<std::shared_ptr<Buffer>> shot_pool;
 inline ID3D12Device* shot_device = nullptr;
 inline std::atomic<uint32_t> frame_w{0}, frame_h{0};
@@ -338,7 +345,7 @@ inline void before_present(IDXGISwapChain* any) {
     frame_w = uint32_t(d.Width);
     frame_h = d.Height;
     std::lock_guard l(shot_mx);
-    if (!asked) return;
+    if (!asked && GetTickCount64() > asked_until) return;
     ID3D12CommandQueue* queue = present_queue;        // the one that made such a picture ready for showing
     if (!queue && presents < 200) return;
     if (!queue) queue = thread_queue ? thread_queue : any_queue.load();
@@ -384,7 +391,7 @@ inline void before_present(IDXGISwapChain* any) {
     queue->ExecuteCommandLists(1, one);
     if (FAILED(queue->Signal(s->fence, ++s->value))) return;
     s->seq = asked_seq; s->part = asked_part; s->x = x; s->y = y; s->w = w; s->h = h;
-    s->full_w = uint32_t(d.Width); s->full_h = d.Height; s->format = d.Format; s->busy = true; s->order = ++shot_order;
+    s->full_w = uint32_t(d.Width); s->full_h = d.Height; s->format = d.Format; s->busy = true; s->order = ++shot_order; s->number = presents;
     asked = false;
     if (taken++ == 0) say("GTA's frames are " + std::to_string(d.Width) + " x " + std::to_string(d.Height) + ", format " + std::to_string(int(d.Format)) + (present_queue.load() ? "" : ", by the other way to the queue"));
 }
@@ -420,22 +427,31 @@ inline void to_rgba(const uint8_t* in, uint32_t pitch, DXGI_FORMAT f, uint32_t w
         }
     }
 }
-inline Shot* ready_shot() {                 // shot_mx held. The oldest
+inline Shot* ready_shot() {                 // shot_mx held. The newest: where the phone was before doesn't matter
     Shot* best = nullptr;
-    for (Shot& s : shots) if (s.busy && s.fence->GetCompletedValue() >= s.value && (!best || s.order < best->order)) best = &s;
+    for (Shot& s : shots) if (s.busy && s.fence->GetCompletedValue() >= s.value && (!best || s.order > best->order)) best = &s;
     return best;
 }
 inline bool last_extent(uint32_t* w, uint32_t* h) { *w = frame_w; *h = frame_h; return *w != 0; }
 inline void request(uint32_t seq, bool part, const uint32_t (*rect)[4]) {
     std::lock_guard l(shot_mx);
+    const ULONGLONG now = GetTickCount64();
+    asked_until = now - asked_at < 40 ? now + 100 : 0; asked_at = now;
     asked = true; asked_seq = seq; asked_part = part && rect;
     if (asked_part) std::memcpy(asked_rect, *rect, sizeof asked_rect);
 }
 inline bool has_ready() { std::lock_guard l(shot_mx); return ready_shot() != nullptr; }
 inline bool take(void (*give)(uintptr_t, uint32_t, uint32_t, uint32_t, bool, const uint32_t (*)[4], const uint8_t*, size_t), uintptr_t user) {
     Shot* s;
-    { std::lock_guard l(shot_mx); s = ready_shot(); }
+    {
+        std::lock_guard l(shot_mx);
+        s = ready_shot();
+        if (s) for (Shot& old : shots) if (old.busy && old.order < s->order) { old.to = nullptr; old.busy = false; }
+    }
     if (!s) return false;                   // one thread takes, so it stays ours until busy is off
+    LARGE_INTEGER c, f; QueryPerformanceCounter(&c); QueryPerformanceFrequency(&f);
+    shot_ns = uint64_t(c.QuadPart) / uint64_t(f.QuadPart) * 1000000000u + uint64_t(c.QuadPart) % uint64_t(f.QuadPart) * 1000000000u / uint64_t(f.QuadPart);
+    shot_number = s->number;
     static thread_local std::vector<uint8_t> rgba;
     to_rgba(s->to->at, pitch_of(s->w, bytes_of(s->format)), s->format, s->w, s->h, rgba);
     const uint32_t rect[1][4] = {{s->x, s->y, s->w, s->h}}, seq = s->seq, w = s->w, h = s->h;
@@ -651,7 +667,7 @@ inline bool unwatch(uint64_t handle) {
     layers.erase(std::find(layers.begin(), layers.end(), one));
     return true;
 }
-inline bool set_picture(const std::shared_ptr<Layer>& l, uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t stride, const uint8_t* px, uint64_t screen, bool blend, const ScreenPoint* when, uint32_t n, uint32_t needed) {
+inline bool set_picture(const std::shared_ptr<Layer>& l, uint32_t x, uint32_t y, uint32_t w, uint32_t h, uint32_t stride, const uint8_t* px, uint64_t screen, bool blend, const ScreenPoint* when, uint32_t n, uint32_t needed, const std::vector<std::array<uint32_t, 4>>& parts = {}) {
     std::shared_ptr<Buffer> to;
     ID3D12Device* d;
     { std::lock_guard g(mx); d = device; }
@@ -667,7 +683,7 @@ inline bool set_picture(const std::shared_ptr<Layer>& l, uint32_t x, uint32_t y,
     }
     std::lock_guard g(mx);
     ++l->version;
-    l->x = x; l->y = y; l->pw = w; l->ph = h; l->screen = screen;
+    l->x = x; l->y = y; l->pw = w; l->ph = h; l->screen = screen; l->parts = parts;
     l->when.clear();
     for (uint32_t i = 0; i < n; ++i) l->when.push_back({when[i].x, when[i].y, {when[i].colour[0], when[i].colour[1], when[i].colour[2]}, when[i].tolerance});
     l->needed = needed;
@@ -692,19 +708,29 @@ inline bool paint(uint64_t handle, const ScreenPaint* p) {
 inline Count* count_of(uint32_t w, uint32_t h) { for (Count& c : counts) if (c.w == w && c.h == h) return &c; for (Count& c : counts) if (!c.w) { c.w = w; c.h = h; return &c; } return nullptr; }
 inline bool set_layer(const TextureLayer* t) {
     Count* c;
-    std::shared_ptr<Layer> whole;
+    std::shared_ptr<Layer> to;
+    std::vector<std::array<uint32_t, 4>> parts;
     {
         std::lock_guard g(mx);
         c = count_of(t->width, t->height);
         if (!c || t->rgba_len < size_t(t->width) * t->height * 4) return false;
         c->set = true;
-        if (t->box_count) { c->whole = nullptr; return true; }      // a single dark pixel, only there to count GTA's draws
-        if (!c->whole) c->whole = std::make_shared<Layer>();
-        whole = c->whole;
+        if (t->box_count == 1) { c->on = nullptr; return true; }    // a single dark pixel, only there to count GTA's draws
+        for (uint32_t i = 0; i < t->box_count; ++i) {               // one box for boxes under each other that are as wide
+            const uint32_t* b = t->boxes[i];
+            if (b[0] >= b[2] || b[1] >= b[3] || b[2] > t->width || b[3] > t->height) continue;
+            if (!parts.empty() && parts.back()[0] == b[0] && parts.back()[2] == b[2] && parts.back()[3] == b[1]) parts.back()[3] = b[3];
+            else parts.push_back({b[0], b[1], b[2], b[3]});
+        }
+        if (t->box_count && (parts.empty() || !device)) return false;       // GTA hasn't drawn a screen yet: to be tried again
+        std::shared_ptr<Layer>& mine = t->box_count ? c->parted : c->whole;
+        if (!mine) mine = std::make_shared<Layer>();
+        to = mine;
+        if (c->on != to.get()) { to->shown = nullptr; c->on = to.get(); }           // not the one from before
     }
-    return set_picture(whole, 0, 0, t->width, t->height, t->width * 4, t->rgba, 0, false, nullptr, 0, 0);
+    return set_picture(to, 0, 0, t->width, t->height, t->width * 4, t->rgba, 0, false, nullptr, 0, 0, parts);
 }
-inline bool clear_layer(uint32_t w, uint32_t h) { std::lock_guard g(mx); Count* c = count_of(w, h); if (!c) return false; c->set = false; c->whole = nullptr; return true; }
+inline bool clear_layer(uint32_t w, uint32_t h) { std::lock_guard g(mx); Count* c = count_of(w, h); if (!c) return false; c->set = false; c->on = nullptr; return true; }
 inline uint64_t laid(uint32_t w, uint32_t h) { std::lock_guard g(mx); const Count* c = count_of(w, h); return c ? c->laid : 0; }
 
 // ---------------------------------------------------------------- setting up

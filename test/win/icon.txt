@@ -1,0 +1,42 @@
+log the phone's calls: MH_OK
+log the phone's home screen is followed
+log ready
+phone 1
+home 1
+log the icon is on the phone, place 15
+wait 700
+icon 15
+wait 19500
+save i1
+focus 14
+wait 500
+save i2
+gta from here
+pad 4
+log started the game
+log TEST menu
+wait 300
+pad 0
+gta hears nothing
+wait 500
+save i3
+press 77
+wait 700
+save i4
+focus 2
+wait 500
+save i5
+home 0
+wait 1500
+save i6
+apps 16
+home 1
+log the icon is not on the phone: the home screen is full, 16 apps
+icon 0
+home 0
+wait 300
+apps 11
+home 1
+log the icon is on the phone, place 12
+icon 12
+wait 6500

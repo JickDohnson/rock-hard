@@ -104,6 +104,11 @@ function moveFocus(dir) {
   if (i < 0) { focusOn(els.find((e) => e.getAttribute("aria-selected") === "true") || els[0]); return; }
   const row = rowOf(el);
   if (stacked(row)) { const mine = inRow(row, els); focusOn(mine[(mine.indexOf(el) + dir + mine.length) % mine.length]); return; }
+  if (row.classList?.contains("tabs")) {            // tabs in rows of three: first to the one under or over it
+    const mine = inRow(row, els), across = mine.filter((e) => e.offsetTop === mine[0].offsetTop).length, at = mine.indexOf(el) + dir * across;
+    const line = Math.floor(mine.indexOf(el) / across) + dir;
+    if (line >= 0 && line < Math.ceil(mine.length / across)) { focusOn(mine[Math.min(at, mine.length - 1)]); return; }
+  }
   let k = i;
   do k = (k + dir + els.length) % els.length; while (k !== i && rowOf(els[k]) === row);
   const to = els[k], next = inRow(rowOf(to), els);
@@ -1558,7 +1563,7 @@ function openSettings() {
   if (w.length === 2) $("hitWindowNote").textContent = `Shades where notes can still be hit: ${Math.round(w[0] * 1000)} ms early to ${Math.round(w[1] * 1000)} ms late`;
   show("settings"); selectTab(document.querySelector(".tab[aria-selected=true]")?.dataset.tab || "gameplay"); }
 function nextTab() {
-  const tabs = [...document.querySelectorAll(".tab")];
+  const tabs = [...document.querySelectorAll(".tab:not([hidden])")];
   const i = tabs.findIndex((t) => t.getAttribute("aria-selected") === "true");
   const next = tabs[(i + 1) % tabs.length];
   selectTab(next.dataset.tab);
@@ -1573,6 +1578,47 @@ for (const t of document.querySelectorAll(".tab")) {
   t.addEventListener("click", () => selectTab(t.dataset.tab));
   t.addEventListener("focus", () => selectTab(t.dataset.tab));   // moving onto a tab opens it
 }
+
+// ---- In GTA: the mod's own settings, where the port has no menu for them. The mod sends the list (app/preload.js) and hears
+// what is changed. The two that matter most come first.
+function renderGta() {
+  const list = globalThis.phoneSettings;
+  $("gtaTab").hidden = !list?.length;
+  if (!list) return;
+  const first = ["window", "console_window", "glass_ahead_ms", "glass_steps"], rank = (s) => (first.indexOf(s.key) + 1) || 9;
+  const box = $("gtaRows"), keys = list.map((s) => s.key).join();
+  if (box.dataset.keys !== keys) {                  // made once, then only the values change: the focus stays where it is
+    box.dataset.keys = keys;
+    box.replaceChildren(...[...list].sort((a, b) => rank(a) - rank(b)).map((s) => {
+      const row = Object.assign(document.createElement("label"), { className: s.kind === "bool" ? "set check" : "set" });
+      const text = document.createElement("span"), about = document.createElement("small");
+      about.textContent = s.about;
+      const el = document.createElement(s.kind === "choice" ? "select" : "input");
+      el.dataset.nav = ""; el.dataset.key = s.key;
+      text.append(`${s.label} `);
+      if (s.kind === "bool") el.type = "checkbox";
+      else if (s.kind === "int") {
+        Object.assign(el, { type: "range", min: s.min, max: s.max, step: s.step });
+        const out = document.createElement("output");
+        text.append(out, " ");
+        el.addEventListener("input", () => { out.textContent = el.value; globalThis.phoneConfig?.(s.key, Number(el.value)); });
+      } else el.append(...s.options.map((o, i) => Object.assign(document.createElement("option"), { value: i, textContent: o })));
+      if (s.kind !== "int") el.addEventListener("change", () => globalThis.phoneConfig?.(s.key, s.kind === "bool" ? Number(el.checked) : Number(el.value)));
+      text.append(about);
+      row.append(text, el);
+      return row;
+    }));
+  }
+  for (const s of list) {
+    const el = box.querySelector(`[data-key="${s.key}"]`);
+    if (s.kind === "bool") el.checked = !!s.value;
+    else { el.value = s.value; if (s.kind === "int") el.closest("label").querySelector("output").textContent = s.value; }
+  }
+}
+// Exit closes the app but not the page: the next time, the menu begins at its first item again.
+$("exit").addEventListener("click", () => setTimeout(() => { if (current === "main") navEls()[0]?.focus({ preventScroll: true }); }, 0));
+addEventListener("phonesettings", renderGta);
+renderGta();
 
 const pct = (v) => `${Math.round(v * 100)}%`;
 const RANGES = { noteSpeed: (v) => `${v.toFixed(1)}×`, volMaster: pct, volSong: pct, volSfx: pct, backgroundBrightness: pct };

@@ -1,0 +1,7 @@
+log the phone's home screen is followed
+home 1
+log the icon is on the phone, place 15
+wait 21500
+phone 1
+wait 700
+save f1

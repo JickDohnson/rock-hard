@@ -18,7 +18,7 @@ At home, sit down on the couch and turn on the console: Rock Hard is one of its 
 |---|---|
 | ![Rock Hard among the games in the in-game console's menu](mod/images/5-console-menu.jpg) | ![A song played on the TV in the living room](mod/images/6-console-song.jpg) |
 
-**On Windows** there is a first test version for the Windows ports: see [WINDOWS.md](WINDOWS.md).
+**On Windows** it runs in the Windows ports, tested on VODKA: see [WINDOWS.md](WINDOWS.md).
 
 ## What it does
 

@@ -15,3 +15,20 @@ const spotted = {};
 addEventListener("focusin", (e) => { if (e.target.dataset?.go) say(`lit ${e.target.dataset.go}`); });
 addEventListener("change", (e) => { if (e.target.id === "lyricsOn") say(`lyrics ${e.target.checked}`); if (e.target.id === "graphics") say(`graphics ${e.target.value}`); });
 fetch("https://example.com").catch(() => {});
+// test/win/track.py: one flat colour in place of the game, so that its edges can be told from the phone's.
+if (globalThis.FLAT) document.body.append(Object.assign(document.createElement("div"), { style: "position:fixed;inset:0;background:#ff00ff;z-index:2147483646" }));
+// test/win/settings.txt: the settings' tab "In GTA": opens it and switches something there.
+if (globalThis.SETUP) setTimeout(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms)), at = (k) => document.querySelector(`#gtaRows [data-key=${k}]`);
+  document.querySelector("[data-go=settings]").click(); await wait(400);
+  say(`tab hidden ${document.getElementById("gtaTab").hidden}`);
+  document.getElementById("gtaTab").click(); await wait(400); say("gta tab"); await wait(1500);
+  // Down and up between the rows of tabs, then out of them.
+  const key = async (k) => { document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: k, code: k, bubbles: true })); await wait(80); return document.activeElement.dataset.tab || "pane"; };
+  document.querySelector("[data-tab=customize]").focus(); await wait(80);
+  say(`tabs ${await key("ArrowDown")} ${await key("ArrowUp")} ${await key("ArrowRight")} ${await key("ArrowDown")} ${await key("ArrowDown")}`);
+  document.getElementById("gtaTab").click(); await wait(200);
+  at("console_window").click(); await wait(200); at("window").click();
+  const t = at("glass_ahead_ms"); t.value = 20; t.dispatchEvent(new Event("input", { bubbles: true })); await wait(1000);
+  say(`gta ${at("window").checked} ${at("console_window").checked} ${t.value} ${document.querySelectorAll("#gtaRows label").length}`);
+}, 3500);

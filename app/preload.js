@@ -3,8 +3,9 @@ const { ipcRenderer, contextBridge } = require("electron");
 let deliver = () => {};
 ipcRenderer.on("rh", (_e, m) => deliver(m));
 contextBridge.executeInMainWorld({
-  args: [(fn) => { deliver = fn; }, (on) => ipcRenderer.send("song", on), (text) => ipcRenderer.send("pace", text), (on) => ipcRenderer.send("menus", on)],
-  func: (listen, inSong, pace, menus) => {
+  args: [(fn) => { deliver = fn; }, (on) => ipcRenderer.send("song", on), (text) => ipcRenderer.send("pace", text), (on) => ipcRenderer.send("menus", on), (key, value) => ipcRenderer.send("config", key, value)],
+  func: (listen, inSong, pace, menus, config) => {
+    globalThis.phoneConfig = config;
     globalThis.phoneMenus = menus;
     globalThis.phoneSong = inSong; globalThis.phonePace = pace;
     let clock = Infinity;     // the mod's clock to the page's: the quickest message is the truest
@@ -36,6 +37,9 @@ contextBridge.executeInMainWorld({
           if (v > 0.5 && down[i] <= 0.5) tapped[i] = true;
           down[i] = v;
         });
+      } else if (m.kind === "setup") {
+        globalThis.phoneSettings = m.list;        // ui.js: the settings' tab "In GTA"
+        dispatchEvent(new Event("phonesettings"));
       } else if (m.kind === "beat") {
         clock = Math.min(clock, performance.now() - m.at);
         globalThis.phoneBeat = { n: m.n, at: m.at + clock, period: m.period };   // play.js: GTA drew the phone
