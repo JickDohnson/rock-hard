@@ -1,6 +1,6 @@
 // Rock Hard for the in-game phone. Started by the mod, never by hand.
 // It draws the web game off screen and sends the pictures to the mod; the mod sends back the pad and keys.
-//   in  (stdin)  show | hide | set <offset ms> <fps> | pad <ns> <buttons> <lx> <ly> <rx> <ry> <lt> <rt>
+//   in  (stdin)  show | hide | set <offset ms> <fps> | pad <ns> <buttons> <lx> <ly> <rx> <ry> <lt> <rt> <1: a guitar>
 //                | glass gone, when GTA doesn't draw the phone | mouse <x> <y> <buttons> <wheel>, on the page | glass <8 corners> <frame w> <h> <ns> [<which frame>] | beat <number> <ns> <ns between draws> | key <vk> <down> <repeat> <mods> <utf-8 hex>.  End of input: quit.
 //   out (stdout) "RH ready", "RH exit"
 //   out (fd 3)   pictures: "RHFR", width, height, bytes (u32, little endian), then BGRA, top row first

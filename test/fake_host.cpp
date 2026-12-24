@@ -225,6 +225,7 @@ static bool plug() {
 static void unplug() { ioctl(fd, UI_DEV_DESTROY); close(fd); fd = -1; held.clear(); hat = 0; }
 static void button(int k, bool on) { if (on) held.insert(k); else held.erase(k); send(EV_KEY, k, on); send(EV_SYN, SYN_REPORT, 0); }
 static void strum(int way) { hat = way; send(EV_ABS, ABS_HAT0Y, way); send(EV_SYN, SYN_REPORT, 0); }
+static void move(int axis, int to) { send(EV_ABS, axis, to); send(EV_SYN, SYN_REPORT, 0); }
 static Pad pengvins() { static const std::map<int, uint32_t> T{{0x130, 4}, {0x131, 8}, {0x132, 16}, {0x133, 32}, {0x134, 1024}, {0x135, 2048}, {0x136, 2}, {0x137, 1}, {0x138, 4096}, {0x139, 8192}}; Pad p{}; for (int k : held) if (T.count(k)) p.buttons |= T.at(k); p.buttons |= hat < 0 ? 64 : hat > 0 ? 128 : 0; return p; }
 }  // namespace fake_guitar
 
@@ -439,7 +440,11 @@ int main(int argc, char** argv) {
         CHECK("guitar: each fret is its own, also where the old way was bound", right); CHECK("guitar: and nothing else with it", alone); CHECK("guitar: GTA hears none of it", quiet);
         strum(-1); frames(4); strum(0); frames(4); strum(1); frames(4); strum(0); frames(4); CHECK("guitar: strums both ways", times("TEST input 6 true") == 1 && times("TEST input 7 true") == 1);
         press(SELECT); CHECK("guitar: Select is star power", times("TEST input 9 true") == 1);
+        for (int v : {40, 120, 200, 255, 90, 0}) { move(ABS_X, v); frames(4); } CHECK("guitar: the whammy bar, where it is", times("TEST input 8 true") >= 3);
+        const int stars = times("TEST input 9 true"), bar = times("TEST input 8 true"); for (int v : {60, 140, 250, 250, 100, 0}) { move(ABS_RX, v); frames(4); }
+        CHECK("guitar: raised, it is star power, once", times("TEST input 9 true") == stars + 1 && times("TEST input 8 true") == bar);
         const int red = times("TEST input 1 true"); tap(8); CHECK("guitar: a controller beside it still plays", times("TEST input 1 true") == red + 1);
+        frames(10); hands.right_y = 1; frames(6); hands.right_y = -1; frames(6); hands = {}; frames(6); CHECK("guitar: a controller's stick isn't", times("TEST input 9 true") == stars + 1);
         press(START); CHECK("guitar: Start pauses", until([] { return logged("TEST paused true"); }, 3)); frames(20);
         button(SELECT, true); button(START, true); frames(70); CHECK("guitar: Select + Start closes it", !layer_on); button(SELECT, false); button(START, false); frames(5);
         button(BLUE, true); frames(3); CHECK("guitar: GTA has it again", title2.buttons == 32); button(BLUE, false); frames(5);
@@ -554,6 +559,10 @@ int main(int argc, char** argv) {
             CHECK("light: and is played there", until([&] { return said("TEST menu") > 1; }, 20) && focused); const pid_t own = child;
             on_toggle(0, 1); frames(20); glare = 0; const int before = said("found the phone's glass"); on_toggle(0, 1);
             CHECK("light: over GTA again the next time", until([&] { return said("found the phone's glass") > before; }, 8) && child != own);
+            // Opened with no phone out, again and again: that isn't the light's doing.
+            on_toggle(0, 1); frames(20); phone_out = false; glare = 100; const int ways = said("goes on that itself");
+            for (int i = 0; i < 3; ++i) { on_toggle(0, 1); frames(220); } CHECK("light: no phone out is not blamed on it", said("goes on that itself") == ways && logged("TOAST Take out your phone") && focused);
+            phone_out = true; glare = 0; frames(5); on_toggle(0, 1); frames(60);
             const pid_t last = child; int st; c.shutdown(c.user); CHECK("light: ends with GTA", waitpid(last, &st, 0) == last); printf("%d failed\n", failures); return failures != 0;
         }
         if (!vise) { icon_test(); frames(30); }

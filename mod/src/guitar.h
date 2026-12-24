@@ -26,7 +26,7 @@ class Guitar {
     using Clock = std::chrono::steady_clock;
     static constexpr uint32_t MENU = 1, VIEW = 2, A = 4, B = 8, X = 16, Y = 32, UP = 64, DOWN = 128, LEFT = 256, RIGHT = 512, LB = 1024, RB = 2048, LS = 4096, RS = 8192;
     static constexpr int AXES[] = {ABS_X, ABS_Y, ABS_RX, ABS_RY, ABS_HAT0X, ABS_HAT0Y};
-    struct Axis { int value = 0, min = 0, max = 0; bool there = false, moved = false; };
+    struct Axis { int value = 0, min = 0, max = 0; bool there = false; };
     struct Was { Clock::time_point until; uint32_t theirs, right; };       // what PengVIn makes of it, by its table or by the right one
 
     int fd = -1;
@@ -77,8 +77,9 @@ class Guitar {
         constexpr std::pair<int, uint32_t> T[] = {{BTN_SOUTH, A}, {BTN_EAST, B}, {BTN_C, X}, {BTN_NORTH, Y}, {BTN_WEST, LB}, {BTN_Z, RB}, {BTN_TL, VIEW}, {BTN_TR, MENU}, {BTN_TL2, LS}, {BTN_TR2, RS}};
         uint32_t b = hat(); for (const auto& [k, v] : T) if (down[k]) b |= v; return b;
     }
-    // An axis stands at 0 until the guitar tells of it for the first time. That isn't a stick held over.
-    float place(int i) const { const Axis& a = axis[i]; return !a.there || (!a.moved && a.value == a.min) ? 0 : float(2.0 * (a.value - a.min) / (a.max - a.min) - 1); }
+    // As an Xbox guitar has them: the whammy bar on the right stick's X, tilt on its Y. A kit has the bar on X and tilt on RX.
+    Pad pad() const { return {right(), 0, 0, 0, 0, place(0), place(2)}; }
+    float place(int i) const { const Axis& a = axis[i]; return !a.there ? 0 : float(2.0 * (a.value - a.min) / (a.max - a.min) - 1); }
     Pad state() {
         const auto now = Clock::now();
         if (!lately.empty()) lately.back().until = now;
@@ -92,7 +93,7 @@ public:
     int file() const { return fd; }
     int pengvins() const { return slot; }
     uint32_t pengvins_buttons() const { return theirs(); }
-    Pad held() const { return {right(), 0, 0, place(0), -place(1), place(2), -place(3)}; }        // as it is now
+    Pad held() const { return pad(); }               // as it is now
 
     // Looks for one, if there is none yet. True when it is new.
     bool find() {
@@ -119,7 +120,7 @@ public:
                 else if (e[i].type == EV_SYN && e[i].code == SYN_REPORT) { if (dropped) { dropped = false; ask(); } to.push_back(state()); }
                 else if (dropped) continue;
                 else if (e[i].type == EV_KEY && e[i].code < KEY_CNT) down[e[i].code] = e[i].value != 0;
-                else if (e[i].type == EV_ABS) for (int k = 0; k < 6; ++k) if (AXES[k] == e[i].code) { axis[k].value = e[i].value; axis[k].moved = true; }
+                else if (e[i].type == EV_ABS) for (int k = 0; k < 6; ++k) if (AXES[k] == e[i].code) axis[k].value = e[i].value;
             }
         }
     }

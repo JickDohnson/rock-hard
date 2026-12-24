@@ -49,8 +49,10 @@ export const DEFAULTS = {
   // Gamepad button index per action (standard mapping; Xbox-style guitars: A B Y X LB, D-pad strums).
   pad: { green: 0, red: 1, yellow: 3, blue: 2, orange: 4, strumUp: 12, strumDown: 13, starPower: 8, pause: 9, whammy: -1 },
   // Controller axes (Gamepad.axes index, -1 = none): the whammy bar, and tilt (star power when the guitar
-  // is raised). Xbox 360-style guitars report the whammy on axis 2 and tilt on axis 3.
-  padAxes: { whammy: 2, tilt: -1 },
+  // is raised). Xbox 360-style guitars report the whammy on axis 2 and tilt on axis 3. Tilt -2: axis 3 on what is known
+  // to be a guitar, off on all else, where that is a thumb stick.
+  padAxes: { whammy: 2, tilt: -2 },
+  tiltKnown: false,       // whether padAxes is from since then
   lastInstrument: 0,
   lastDifficulty: 4,
   sort: "artist",
@@ -70,6 +72,12 @@ function load() {
   // Guitars with a modkit used to come in wrong on Linux (mod/src/guitar.h), and had to be bound like this. They come in
   // right now, so these would be wrong. No other controller has its frets there.
   if (s.pad.green === 0 && s.pad.red === 1 && s.pad.yellow === 4 && s.pad.blue === 3 && s.pad.orange === 8) s.pad = clone(DEFAULTS.pad);
+  // The same for its whammy bar and tilt. And -1 was only what tilt began with.
+  if (!saved.tiltKnown) {
+    if (s.padAxes.whammy === 0 && s.padAxes.tilt === 2) s.padAxes = clone(DEFAULTS.padAxes);
+    if (s.padAxes.tilt === -1) s.padAxes.tilt = -2;
+    s.tiltKnown = true;
+  }
   if (saved.modifiers === undefined && saved.allTaps) s.modifiers = 4;   // the old All taps switch
   delete s.allTaps;
   // Settings from the proof of concept.

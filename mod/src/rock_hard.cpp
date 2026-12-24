@@ -842,8 +842,13 @@ struct Controls {
             && !moved(now.right_y, sent.right_y) && !moved(now.left_trigger, sent.left_trigger) && !moved(now.right_trigger, sent.right_trigger)) return;
         sent = now;
         char line[200];
-        std::snprintf(line, sizeof line, "pad %llu %u %.3f %.3f %.3f %.3f %.3f %.3f\n", static_cast<unsigned long long>(now_ns()), now.buttons,
-                      double(now.left_x), double(now.left_y), double(now.right_x), double(now.right_y), double(now.left_trigger), double(now.right_trigger));
+#ifdef _WIN32
+        const int guitar_too = 0;
+#else
+        const int guitar_too = s == Guitar::SLOT;    // the page then takes its tilt for star power
+#endif
+        std::snprintf(line, sizeof line, "pad %llu %u %.3f %.3f %.3f %.3f %.3f %.3f %d\n", static_cast<unsigned long long>(now_ns()), now.buttons,
+                      double(now.left_x), double(now.left_y), double(now.right_x), double(now.right_y), double(now.left_trigger), double(now.right_trigger), guitar_too);
         game.send(line);
     }
 
@@ -1017,7 +1022,7 @@ struct App {
     void start(bool on_console) {
         if (game.alive && !game.fits(on_console)) game.stop();                  // the other screen, or the setting was changed
         if (!game.alive && !game.start(on_console)) return;
-        open = true; phone_seen = false; away = false;
+        open = true; phone_seen = false; away = false; unfound = 0;
         note("before opening");
         opened_at = seen = Clock::now(); splash_at = {};
         if (on_console) console.begin();
@@ -1037,7 +1042,7 @@ struct App {
     void close() {
         if (!open) return;
         note("open, until now");
-        if (!game.on_console && game.pictured && !phone_screen.painted()) say("PengVIn's screens don't see the phone, so its picture was laid the old way, which takes much of the card's memory", 1);
+        if (!game.on_console && game.pictured && phone_seen && !phone_screen.painted()) say("PengVIn's screens don't see the phone, so its picture was laid the old way, which takes much of the card's memory", 1);
         open = false; after_close = 2; game.lost_phone = false;
         controls.give_back();
 #ifdef _WIN32
@@ -1107,7 +1112,7 @@ struct App {
         }
         if (!track.on && (game.over || !game.on_console)) track.start();
         // Over GTA, but the glass isn't found: on the console's or the phone's own screen, then.
-        if (game.over && game.booted && !track.told_at && !away) {
+        if (game.over && game.booted && !track.told_at && !away && phone_seen) {
             if (!unfound) unfound = Track::now_ms();
             else if (Track::now_ms() - unfound > 7000) {
                 const bool console = game.on_console;

@@ -1785,7 +1785,7 @@ addEventListener("keydown", (e) => {
 // Controls
 let capture = null;   // { type: "key" | "pad", action, slot, el }
 const AXES = [["whammy", "Whammy bar"], ["tilt", "Tilt (star power)"]];
-const axisName = (i) => (i == null || i < 0 ? "—" : `Axis ${i}`);
+const axisName = (i) => (i === -2 ? "Guitars only" : i == null || i < 0 ? "—" : `Axis ${i}`);
 function renderAxes() {
   $("axisRows").replaceChildren(...AXES.map(([id, label]) => {
     const tr = document.createElement("tr");

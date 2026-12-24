@@ -28,8 +28,9 @@ contextBridge.executeInMainWorld({
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => (hidden ? "hidden" : "visible") });
     listen((m) => {
       if (m.kind === "pad") {
-        const [buttons, lx, ly, rx, ry, lt, rt] = m.v;
+        const [buttons, lx, ly, rx, ry, lt, rt, guitar] = m.v;
         pad ??= { id: "GTA controller (STANDARD GAMEPAD)", index: 0, connected: true, mapping: "standard" };
+        pad.guitar = !!guitar;                    // play.js: its tilt is star power
         at = performance.now() - m.age;
         axes = [lx, -ly, rx, -ry];
         BITS.forEach((bit, i) => {

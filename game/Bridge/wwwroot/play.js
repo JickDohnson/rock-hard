@@ -249,8 +249,9 @@ const padState = new Map();
 const axisState = new Map();   // pad index → { whammy, tiltRest, tilted, lastWhammy }
 function pollAxes(pad, at) {
   const A = settings.padAxes || {};
+  const tilt = A.tilt === -2 ? (pad.guitar ? 3 : -1) : A.tilt;
   let st = axisState.get(pad.index);
-  if (!st) { st = { whammy: null, tiltRest: pad.axes[A.tilt] ?? 0, tilted: false, lastWhammy: 0 }; axisState.set(pad.index, st); }
+  if (!st || st.guitar !== pad.guitar) { st = { whammy: null, guitar: pad.guitar, tiltRest: pad.axes[tilt] ?? 0, tilted: false, lastWhammy: 0 }; axisState.set(pad.index, st); }
   // Whammy: any real movement of the bar counts (the engine keeps star power whammy going for a moment).
   const w = pad.axes[A.whammy];
   if (A.whammy >= 0 && w !== undefined) {
@@ -258,8 +259,8 @@ function pollAxes(pad, at) {
     st.whammy = w;
   }
   // Tilt: raising the neck well away from where it rests deploys star power, like the star power button.
-  const tv = pad.axes[A.tilt];
-  if (A.tilt >= 0 && tv !== undefined) {
+  const tv = pad.axes[tilt];
+  if (tilt >= 0 && tv !== undefined) {
     const up = Math.abs(tv - st.tiltRest) > 0.6;
     if (up && !st.tilted) { sendInput(9, true, at); sendInput(9, false, at + 1); }
     st.tilted = up;
