@@ -16,7 +16,9 @@ Take out your phone, open Rock Hard and play along while someone else drives. Or
 | Pause | Menu (Start) | Esc |
 | Close | Hold View + Menu | **Page Up** |
 
-You can change the frets, strum, star power and pause in Rock Hard under **Settings, Controls**. The mouse works in all menus: click to pick, right-click to go back.
+**Guitar controllers** are tested. Most PS3, Xbox 360 and newer guitars should be plug and play.
+
+You can change the frets, strum, star power, pause, whammy bar and tilt in Rock Hard under **Settings, Controls**. The mouse works in all menus: click to pick, right-click to go back.
 
 ## Notes
 

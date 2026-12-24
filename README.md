@@ -25,6 +25,7 @@ At home, sit down on the couch and turn on the console: Rock Hard is one of its 
 - **Finds and downloads songs** from inside the game: a main setlist, a Festival tab and Chorus search. Or add your own folder.
 - Runs at **your monitor's speed**, not GTA's.
 - **Controller, keyboard and mouse.** They go to Rock Hard while it is open and back to GTA when you close it.
+- **Guitar controllers** are tested. Most PS3, Xbox 360 and newer guitars should be plug and play.
 - **Four looks:** Classic, Sunset, Neon Night and Beach Day.
 - No account, no server.
 
@@ -101,7 +102,7 @@ The finished folder is `dist/rock-hard`. Go on with step 3 above. To build again
 | Pause | Menu (Start) | Esc |
 | Close | Hold View + Menu | Page Up |
 
-You can change the frets, strum, star power and pause under **Settings, Controls**. The mouse works in all menus: click to pick, right-click to go back.
+You can change the frets, strum, star power and pause under **Settings, Controls**. On a guitar controller the whammy bar and tilt are there too. The mouse works in all menus: click to pick, right-click to go back.
 
 ## Tips
 
