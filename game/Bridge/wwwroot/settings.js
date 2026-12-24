@@ -67,6 +67,9 @@ function load() {
   s.keys = { ...clone(DEFAULTS.keys), ...(saved.keys || {}) };
   s.pad = { ...clone(DEFAULTS.pad), ...(saved.pad || {}) };
   s.padAxes = { ...clone(DEFAULTS.padAxes), ...(saved.padAxes || {}) };
+  // Guitars with a modkit used to come in wrong on Linux (mod/src/guitar.h), and had to be bound like this. They come in
+  // right now, so these would be wrong. No other controller has its frets there.
+  if (s.pad.green === 0 && s.pad.red === 1 && s.pad.yellow === 4 && s.pad.blue === 3 && s.pad.orange === 8) s.pad = clone(DEFAULTS.pad);
   if (saved.modifiers === undefined && saved.allTaps) s.modifiers = 4;   // the old All taps switch
   delete s.allTaps;
   // Settings from the proof of concept.

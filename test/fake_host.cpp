@@ -16,6 +16,8 @@
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <functional>
+#include <linux/uinput.h>
+#include <sys/ioctl.h>
 #include <map>
 #include <utility>
 #include <mutex>
@@ -210,6 +212,22 @@ static int32_t run(uintptr_t, const ProgramRun* r, ProgramStarted* got) {
     return 0;
 }
 
+// A guitar with a modkit, as Linux has it (RH_GUITAR=1, needs /dev/uinput), and what PengVIn makes of it: its second pad.
+namespace fake_guitar {
+static int fd = -1; static std::set<int> held; static int hat = 0;
+static void send(int type, int code, int value) { input_event e{}; e.type = uint16_t(type); e.code = uint16_t(code); e.value = value; (void)!write(fd, &e, sizeof e); }
+static bool plug() {
+    fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK | O_CLOEXEC); if (fd < 0) return false;
+    ioctl(fd, UI_SET_EVBIT, EV_KEY); ioctl(fd, UI_SET_EVBIT, EV_ABS); for (int k = 0x130; k <= 0x13c; ++k) ioctl(fd, UI_SET_KEYBIT, k);
+    for (int a : {ABS_X, ABS_Y, ABS_RX, ABS_HAT0X, ABS_HAT0Y}) { uinput_abs_setup u{}; u.code = uint16_t(a); u.absinfo.minimum = a < ABS_HAT0X ? 0 : -1; u.absinfo.maximum = a < ABS_HAT0X ? 255 : 1; ioctl(fd, UI_ABS_SETUP, &u); }
+    uinput_setup d{}; d.id = {BUS_USB, 0x1209, 0x2882, 0x0101}; strcpy(d.name, "Test Kit - GH Guitar"); return !ioctl(fd, UI_DEV_SETUP, &d) && !ioctl(fd, UI_DEV_CREATE);
+}
+static void unplug() { ioctl(fd, UI_DEV_DESTROY); close(fd); fd = -1; held.clear(); hat = 0; }
+static void button(int k, bool on) { if (on) held.insert(k); else held.erase(k); send(EV_KEY, k, on); send(EV_SYN, SYN_REPORT, 0); }
+static void strum(int way) { hat = way; send(EV_ABS, ABS_HAT0Y, way); send(EV_SYN, SYN_REPORT, 0); }
+static Pad pengvins() { static const std::map<int, uint32_t> T{{0x130, 4}, {0x131, 8}, {0x132, 16}, {0x133, 32}, {0x134, 1024}, {0x135, 2048}, {0x136, 2}, {0x137, 1}, {0x138, 4096}, {0x139, 8192}}; Pad p{}; for (int k : held) if (T.count(k)) p.buttons |= T.at(k); p.buttons |= hat < 0 ? 64 : hat > 0 ? 128 : 0; return p; }
+}  // namespace fake_guitar
+
 int main(int argc, char** argv) {
     mod_dir = argv[1]; data_dir = argv[2];
     const bool vise = argc < 4;
@@ -297,7 +315,8 @@ int main(int argc, char** argv) {
 
     Pad title{};                                   // what GTA would read
     Pad hands{};                                   // what the player holds
-    const auto frames = [&](int n) { for (int i = 0; i < n; ++i) { title = hands; c.on_gamepad(c.user, 0, true, &title); ++vise_ticks; fake_console::phone_is_out = phone_out; if (phone_out) ++laid; if (fake_console::on && fake_console::counting) ++fake_console::drawn; for (auto& t : std::exchange(told, {})) t(); c.tick(c.user, 0, 0.016, true); std::this_thread::sleep_for(16ms); } };
+    Pad title2{};                                  // the same of the guitar
+    const auto frames = [&](int n) { for (int i = 0; i < n; ++i) { title = hands; c.on_gamepad(c.user, 0, true, &title); if (fake_guitar::fd >= 0) { title2 = fake_guitar::pengvins(); c.on_gamepad(c.user, 1, true, &title2); } ++vise_ticks; fake_console::phone_is_out = phone_out; if (phone_out) ++laid; if (fake_console::on && fake_console::counting) ++fake_console::drawn; for (auto& t : std::exchange(told, {})) t(); c.tick(c.user, 0, 0.016, true); std::this_thread::sleep_for(16ms); } };
     const auto until = [&](auto done, int seconds) { for (int i = 0; i < seconds * 60 && !done(); ++i) frames(1); return done(); };
     const auto tap = [&](uint32_t b) { hands.buttons |= b; frames(4); hands.buttons &= ~b; frames(8); };
     const auto key = [&](uint8_t vk) { const bool d = c.on_key(c.user, vk, true, 1, 0); frames(3); const bool up = c.on_key(c.user, vk, false, 0, 0); frames(3); return d && up; };
@@ -400,6 +419,33 @@ int main(int argc, char** argv) {
         until([] { return logged("TEST wide 512"); }, 40); CHECK("the phone after it: as wide as the phone", logged("TEST wide 512"));
         const pid_t end = child; int state; c.shutdown(c.user); CHECK("screen: ends with GTA", waitpid(end, &state, 0) == end && !many());
         printf("%d failed\n", failures); return failures != 0;
+    }
+    if (std::getenv("RH_GUITAR")) {
+        using namespace fake_guitar; constexpr int GREEN = 0x130, RED = 0x131, BLUE = 0x133, YELLOW = 0x134, ORANGE = 0x136, SELECT = 0x13a, START = 0x13b;
+        if (!plug()) { puts("no /dev/uinput here: the guitar can't be tried\n0 failed"); return 0; }
+        const auto times = [](const std::string& t) { std::lock_guard g(log_mx); int n = 0; for (size_t p = 0; (p = logs.find(t, p)) != std::string::npos; ++p) ++n; return n; };
+        const auto press = [&](int k) { button(k, true); frames(5); button(k, false); frames(8); };
+        frames(60); button(GREEN, true); frames(3); CHECK("guitar: GTA has it while Rock Hard is closed", title2.buttons == A); button(GREEN, false); frames(3);
+        on_toggle(0, 1); CHECK("guitar: Rock Hard reads it itself", until([] { return logged("a guitar is read"); }, 5) && until([] { return logged("TEST menu"); }, 40)); frames(60);
+        press(GREEN); CHECK("guitar: green picks in the menus", until([] { return logged("TEST songs"); }, 5)); frames(30);
+        press(RED); CHECK("guitar: red goes back", until([&] { return times("TEST main") > 1; }, 5)); frames(20); press(GREEN); until([&] { return times("TEST songs") > 1; }, 5);
+        frames(30); press(GREEN); until([] { return logged("TEST setup"); }, 10); frames(30); press(GREEN); CHECK("guitar: starts the song", until([] { return logged("TEST song started"); }, 15)); frames(100);
+        const int keys[] = {GREEN, RED, YELLOW, BLUE, ORANGE}; bool right = true, alone = true, quiet = true;
+        for (int f = 0; f < 5; ++f) {
+            int before[10]; for (int i = 0; i < 10; ++i) before[i] = times("TEST input " + std::to_string(i) + " true");
+            button(keys[f], true); frames(5); quiet &= title2.buttons == 0; button(keys[f], false); frames(8);
+            for (int i = 0; i < 10; ++i) { const int more = times("TEST input " + std::to_string(i) + " true") - before[i]; if (i == f) right &= more == 1; else alone &= more == 0; }
+        }
+        CHECK("guitar: each fret is its own, also where the old way was bound", right); CHECK("guitar: and nothing else with it", alone); CHECK("guitar: GTA hears none of it", quiet);
+        strum(-1); frames(4); strum(0); frames(4); strum(1); frames(4); strum(0); frames(4); CHECK("guitar: strums both ways", times("TEST input 6 true") == 1 && times("TEST input 7 true") == 1);
+        press(SELECT); CHECK("guitar: Select is star power", times("TEST input 9 true") == 1);
+        const int red = times("TEST input 1 true"); tap(8); CHECK("guitar: a controller beside it still plays", times("TEST input 1 true") == red + 1);
+        press(START); CHECK("guitar: Start pauses", until([] { return logged("TEST paused true"); }, 3)); frames(20);
+        button(SELECT, true); button(START, true); frames(70); CHECK("guitar: Select + Start closes it", !layer_on); button(SELECT, false); button(START, false); frames(5);
+        button(BLUE, true); frames(3); CHECK("guitar: GTA has it again", title2.buttons == 32); button(BLUE, false); frames(5);
+        on_toggle(0, 1); frames(60); button(GREEN, true); frames(30); on_toggle(0, 1); frames(10); CHECK("guitar: held while it closes, GTA doesn't get that press", !layer_on && title2.buttons == 0); button(GREEN, false); frames(5);
+        on_toggle(0, 1); frames(60); button(ORANGE, true); frames(3); unplug(); frames(60); tap(DOWN); CHECK("guitar: pulled out while it is played, all goes on", layer_on && title.buttons == 0);
+        const pid_t last = child; int st; c.shutdown(c.user); CHECK("guitar: ends with GTA", waitpid(last, &st, 0) == last); printf("%d failed\n", failures); return failures != 0;
     }
     if (std::getenv("RH_SETUP")) {                 // the settings' tab "In GTA", which hooks.js opens and uses. RH_CONSOLE=1 too: on the TV
         const bool tv = std::getenv("RH_CONSOLE"); constexpr uint32_t RIGHT = 512;

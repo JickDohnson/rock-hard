@@ -1,4 +1,6 @@
 // Added to the page by run.sh only: says what happened, on the page's error log.
+// With RH_GUITAR: as somebody has it who bound a modkit guitar the old way.
+if (globalThis.REBOUND) localStorage.setItem("rhythm.settings", JSON.stringify({ pad: { green: 0, red: 1, yellow: 4, blue: 3, orange: 8, strumUp: 12, strumDown: 13, starPower: -1, pause: -1, whammy: -1 } }));
 const say = (t) => console.error(`TEST ${t}`);
 let was = "";
 globalThis.onDemo = (t) => {

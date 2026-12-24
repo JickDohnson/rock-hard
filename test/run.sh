@@ -5,6 +5,7 @@
 #   RH_OVER=1 test/offscreen.sh test/run.sh ...   over GTA, on the phone in a made-up frame. Without offscreen.sh it shows up on your screen.
 #   RH_CONSOLE=1 test/run.sh ... no-vise     on the in-game console, from its menu. With RH_OVER=1 too: over GTA, on its screen
 #   RH_BRIGHT=1 RH_OVER=1 test/run.sh ... no-vise   light that hides the phone. Needs X11
+#   RH_GUITAR=1 test/run.sh ... no-vise      a guitar with a modkit, made up with /dev/uinput
 #   RH_SETUP=1 test/run.sh ... no-vise       the settings' tab "In GTA". With RH_CONSOLE=1 too: on the TV
 #   RH_SOFTWARE=1 test/run.sh ...     on a machine without a graphics card
 # It always plays the test song (demo/), whatever game is packed in, and never changes the folder you give it.
@@ -18,6 +19,7 @@ cp -r "$MOD" "$T/rock-hard"; mkdir "$T/data"
 APP="$T/rock-hard/app"; PAGE="$APP/resources/app/game"
 rm -rf "$PAGE"; mkdir "$PAGE"
 cp -r "$HERE/../game/Bridge/wwwroot/." "$HERE/../demo/." "$HERE/hooks.js" "$PAGE/"
+[ -z "${RH_GUITAR:-}" ] || sed -i '1i globalThis.REBOUND = 1;' "$PAGE/hooks.js"
 [ -z "${RH_SETUP:-}" ] || sed -i '1i globalThis.SETUP = 1;' "$PAGE/hooks.js"
 sed -i 's|<script type="module" src="main.js">|<script type="module" src="hooks.js"></script>&|' "$PAGE/index.html"
 # Always muted: the song plays, but nothing comes out of the speakers.

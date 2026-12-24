@@ -32,8 +32,8 @@ PLAY
  Pause        Menu (Start)          Esc
  Close        hold View + Menu      Page Up
 
- Guitar controllers are tested. Most PS3, Xbox 360 and newer guitars should be
- plug and play. If a button is off on yours: Settings, Controls.
+ Guitar controllers: Xbox guitars and guitars with a modkit are plug and play.
+ PlayStation guitars are untested. To change buttons: Settings, Controls.
 
  The mouse works in the menus. While Rock Hard is open, GTA gets no input.
  For songs: Play, then Main setlist, Festival or Find songs.

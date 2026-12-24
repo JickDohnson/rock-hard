@@ -32,6 +32,7 @@
 #ifdef _WIN32
 #include "win/link.h"
 #else
+#include "guitar.h"
 #include <fcntl.h>
 #include <poll.h>
 #include <sys/socket.h>
@@ -749,10 +750,55 @@ struct Controls {
     void take() { std::lock_guard l(mx); ours = true; ignore = raw; latch = 0; changed = Clock::now(); std::copy(app_down, app_down + 256, swallow); sticks_latched = false; chording = false; close_pressed = false;
         sent = {}; sent.left_x = 9;      // so the game hears of the pad at once, not with its first press
     }
-    void give_back() { std::lock_guard l(mx); if (ours) { ours = false; latch = before = raw; sticks_latched = true; changed = Clock::now(); } }
+    void give_back() { std::lock_guard l(mx);
+#ifndef _WIN32
+        // From here on GTA and PengVIn have the guitar, as that pad and with those buttons.
+        if (ours && slot == Guitar::SLOT && guitar.pengvins() >= 0) { slot = uint32_t(guitar.pengvins()); raw = guitar.pengvins_buttons(); }
+#endif
+        if (ours) { ours = false; latch = before = raw; sticks_latched = true; changed = Clock::now(); } }
 
+#ifndef _WIN32
+    Guitar guitar;
+    std::thread guitar_thread;
+    std::atomic<bool> guitar_on{false};
+    void hear_guitar() {                             // mx held
+        std::vector<Pad> news;
+        guitar.read(news);
+        if (!ours) return;
+        for (Pad& p : news) hear(Guitar::SLOT, true, &p);
+        // It tells of changes only, but how long two buttons are held closes the game.
+        if (news.empty() && guitar.file() >= 0 && slot == Guitar::SLOT) { Pad p = guitar.held(); hear(Guitar::SLOT, true, &p); }
+    }
+    void follow_guitar() {                           // a thread of its own: a press counts from when it was made
+        guitar_on = true;
+        guitar_thread = std::thread([this] {
+            Clock::time_point looked{};
+            while (guitar_on) {
+                int fd = -1; bool open = false;
+                {
+                    std::lock_guard l(mx);
+                    open = ours;
+                    if (!ours) guitar.leave();
+                    else if (guitar.file() < 0 && Clock::now() - looked > milliseconds(1000)) { looked = Clock::now(); if (guitar.find()) say("a guitar is read by Rock Hard itself"); }
+                    if (ours) hear_guitar();
+                    fd = guitar.file();
+                }
+                if (!open) looked = {};
+                pollfd f{fd, POLLIN, 0};
+                if (fd >= 0) poll(&f, 1, 50); else std::this_thread::sleep_for(milliseconds(50));
+            }
+        });
+    }
+    void leave_guitar() { guitar_on = false; if (guitar_thread.joinable()) guitar_thread.join(); guitar.leave(); }
+#endif
     void pad(uint32_t s, bool connected, Pad* p) {
         std::lock_guard l(mx);
+#ifndef _WIN32
+        if (ours && connected && guitar.file() >= 0) { hear_guitar(); if (guitar.is_it(s, p->buttons)) { *p = {}; return; } }
+#endif
+        hear(s, connected, p);
+    }
+    void hear(uint32_t s, bool connected, Pad* p) {  // mx held
         if (!connected) { if (s == slot) raw = 0; return; }
         if (p->buttons && s != slot) { slot = s; ignore = latch = 0; }
         if (s != slot) { if (ours) *p = {}; return; }
@@ -1142,6 +1188,9 @@ extern "C" __attribute__((visibility("default"))) bool pengvin_mod_entry(const H
     act_toggle = h->actions.register_action(h->actions.ctx, &a);
     console_menu.start(h, str(h->mod_dir), str(h->data_dir), [](const std::string& s) { say(s); });
     phone_screen.start(h);
+#ifndef _WIN32
+    controls.follow_guitar();
+#endif
     if (!console.start(h)) say("the in-game console's screen can't be used with this PengVIn", 1);
     else if (!console.pieces()) say("PengVIn has no room for the console's screen in pieces, so it is laid whole, which costs more");
     tile.look();
@@ -1151,7 +1200,11 @@ extern "C" __attribute__((visibility("default"))) bool pengvin_mod_entry(const H
     c->on_key = [](uintptr_t, uint8_t vk, bool down, uint16_t repeats, uint8_t mods) { return controls.key(vk, down, repeats, mods); };
     c->on_mouse = [](uintptr_t, uint8_t buttons, int32_t, int32_t, int32_t wheel) { return controls.mouse(buttons, wheel); };
     c->on_gamepad = [](uintptr_t, uint32_t slot, bool connected, Pad* p) -> uint32_t { if (p) controls.pad(slot, connected, p); return 0; };
-    c->shutdown = [](uintptr_t) { controls.give_back(); app.show_pointer(false); beat.stop(); track.stop(); game.stop(); grid.stop(); console.stop(); console_menu.stop(); phone_screen.stop(); };
+    c->shutdown = [](uintptr_t) {
+#ifndef _WIN32
+        controls.leave_guitar();
+#endif
+        controls.give_back(); app.show_pointer(false); beat.stop(); track.stop(); game.stop(); grid.stop(); console.stop(); console_menu.stop(); phone_screen.stop(); };
     say("loaded");
     return true;
 }

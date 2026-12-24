@@ -25,7 +25,7 @@ At home, sit down on the couch and turn on the console: Rock Hard is one of its 
 - **Finds and downloads songs** from inside the game: a main setlist, a Festival tab and Chorus search. Or add your own folder.
 - Runs at **your monitor's speed**, not GTA's.
 - **Controller, keyboard and mouse.** They go to Rock Hard while it is open and back to GTA when you close it.
-- **Guitar controllers** are tested. Most PS3, Xbox 360 and newer guitars should be plug and play.
+- **Guitar controllers:** Xbox guitars and guitars with a modkit are plug and play. PlayStation guitars are untested.
 - **Four looks:** Classic, Sunset, Neon Night and Beach Day.
 - No account, no server.
 
