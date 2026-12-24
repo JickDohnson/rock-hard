@@ -334,6 +334,8 @@ int main(int argc, char** argv) {
         CHECK("icon: not drawn over the app", boxes.empty());
         on_toggle(0, 1); look(6);
         CHECK("icon: there again after closing", !layer_on && !boxes.empty());
+        on_toggle(0, 1); look(6); const bool opened = layer_on; hands.buttons = A; look(6); on_toggle(0, 1); look(12); const bool stays = !layer_on && title.buttons == 0; hands = {}; look(3);
+        CHECK("icon: an A still held when it closes doesn't open it again", opened && stays && !layer_on);
         away(); frames(3);
     };
     // The menus by mouse: from the main menu to the settings and back. hooks.js says where things are.

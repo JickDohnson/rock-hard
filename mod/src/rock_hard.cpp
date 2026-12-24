@@ -705,7 +705,12 @@ struct Controls {
     // is let go, neither in the game nor on the phone's icon.
     // VODKA makes A of a click 150 ms and a few frames later, and it gets a click when Rock Hard closes, to have the mouse
     // again (win/input.h): that A came 370 to 430 ms after, and opened Rock Hard once more.
+    // PengVIn makes nothing up, so there GTA hears the next press at once, and only what is still held waits.
+#ifdef _WIN32
     static constexpr milliseconds OPENED{350}, CLOSED{700};
+#else
+    static constexpr milliseconds OPENED{350}, CLOSED{0};
+#endif
     Clock::time_point changed{};
     bool swallow[256]{};                             // keys: from before it was opened
 
