@@ -53,9 +53,10 @@ struct Host {
         bool (*get_bool)(uintptr_t, uint32_t);
         bool (*set_bool)(uintptr_t, uint32_t, bool);
         int64_t (*get_int)(uintptr_t, uint32_t);
-        void* other_get_set[3];
+        bool (*set_int)(uintptr_t, uint32_t, int64_t);
+        void* get_set_float[2];
         uint32_t (*get_choice)(uintptr_t, uint32_t);
-        void* set_choice;
+        bool (*set_choice)(uintptr_t, uint32_t, uint32_t);
     } config;
     struct {
         void* resolve_and_exists[2];

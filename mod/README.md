@@ -35,7 +35,7 @@ You can change the frets, strum, star power and pause in Rock Hard under **Setti
 - **Notes early or late?** Change the **picture delay** for the way you play.
 - **Icon gone after a crash?** Turn **Icon on the phone** off and on again. F8 always works.
 
-These settings are in GTA under **Pause, Settings, PengVIn, Mods**.
+These settings are in Rock Hard under **Settings, In GTA**, and in GTA under **Pause, Settings, PengVIn, Mods**.
 
 ## Licences
 

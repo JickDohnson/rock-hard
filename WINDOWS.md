@@ -31,7 +31,7 @@ Different from Linux:
 
 - The icon on the phone comes the same way as on Linux (`grid.h`), but `win/natives.h` listens to the phone's calls, as PandaMart's DLL does. Where `vise_core.dll` is loaded it does nothing, and VISE adds the icon. It is only for build 1794606036 (1.0.2.1), and stays off after a crash as on Linux.
 - The console's menu: Linux checks GTA's picture and paints in the same frame. Here it is known a few frames later, so Rock Hard's tile and page can stay a moment too long.
-- PengVIn shows the mod's settings in GTA's menu. Here they are in Rock Hard's own, under Settings, In GTA. They are kept in `rock-hard.ini` in the mods folder. Songs and scores are in `%LOCALAPPDATA%\Rock Hard`.
+- The settings under Settings, In GTA are kept in `rock-hard.ini` in the mods folder. On Linux PengVIn keeps them (`mod/src/settings.h`), and has them in GTA's menu too. Songs and scores are in `%LOCALAPPDATA%\Rock Hard`.
 
 ## Build
 

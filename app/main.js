@@ -244,7 +244,7 @@ const commands = {
     win.webContents.send("glass", { q: v.slice(0, 8).map(Number), w: Number(v[8]), h: Number(v[9]), lead: ahead, ms: Number(v[10]) / 1e6, n: Number(v[11]) || 0, steps });
   },
   window(...v) { where = v.map(Number); cover(); },
-  setup(hex) {                                      // on Windows: the mod's settings, for the page's own settings screen
+  setup(hex) {                                      // the mod's settings, for the page's own settings screen
     try { setup = JSON.parse(Buffer.from(hex, "hex").toString("utf8")); } catch { return; }
     if (loaded) tell({ kind: "setup", list: setup });
   },

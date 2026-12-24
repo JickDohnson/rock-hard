@@ -17,6 +17,7 @@
 #include <fcntl.h>
 #include <functional>
 #include <map>
+#include <utility>
 #include <mutex>
 #include <set>
 #include <string>
@@ -27,7 +28,7 @@
 using namespace std::chrono_literals;
 static std::string mod_dir, data_dir, logs;
 static std::mutex log_mx;
-static std::map<uint32_t, int64_t> values;
+static std::map<uint32_t, int64_t> values; static std::map<std::string, uint32_t> set_id; static std::map<uint32_t, std::function<void(int64_t)>> on_set; static std::vector<std::function<void()>> told;   // told: on the script's thread, as PengVIn does
 static std::vector<uint8_t> phone;
 static std::atomic<int> sets;
 static int clears, adds, holds, failures;
@@ -216,14 +217,18 @@ int main(int argc, char** argv) {
     h.log = [](uintptr_t, uint8_t, Utf8 t) { note(s(t)); };
     h.toast = [](uintptr_t, Utf8 t, uint32_t) { note("TOAST " + s(t)); };
     h.actions.register_action = [](uintptr_t, const ActionDesc* a) { on_toggle = a->callback; assert(s(a->id) == "toggle"); return 1u; };
-    h.config.register_int = [](uintptr_t, Utf8, Utf8, Utf8, int64_t v, int64_t, int64_t, int64_t, void (*)(uintptr_t, uint32_t, int64_t), uintptr_t) { const uint32_t id = uint32_t(values.size()) + 1; values[id] = v; return id; };
-    h.config.register_bool = [](uintptr_t, Utf8 key, Utf8, Utf8, bool, void (*)(uintptr_t, uint32_t, bool), uintptr_t) { const uint32_t id = uint32_t(values.size()) + 1; values[id] = std::string(reinterpret_cast<const char*>(key.data), key.len).find("window") != std::string::npos ? std::getenv("RH_OVER") != nullptr : std::string(reinterpret_cast<const char*>(key.data), key.len) == "icon" ? true : getuid() == 0; return id; };   // root has no sandbox
+    h.config.register_int = [](uintptr_t, Utf8 key, Utf8, Utf8, int64_t v, int64_t, int64_t, int64_t, void (*f)(uintptr_t, uint32_t, int64_t), uintptr_t) { const uint32_t id = uint32_t(values.size()) + 1; values[id] = v; set_id[s(key)] = id; on_set[id] = [=](int64_t n) { f(0, id, n); }; return id; };
+    h.config.register_bool = [](uintptr_t, Utf8 key, Utf8, Utf8, bool, void (*f)(uintptr_t, uint32_t, bool), uintptr_t) { const uint32_t id = uint32_t(values.size()) + 1; set_id[s(key)] = id; on_set[id] = [=](int64_t n) { f(0, id, n != 0); }; values[id] = std::string(reinterpret_cast<const char*>(key.data), key.len).find("window") != std::string::npos ? std::getenv("RH_OVER") != nullptr : std::string(reinterpret_cast<const char*>(key.data), key.len) == "icon" ? true : getuid() == 0; return id; };   // root has no sandbox
     static std::atomic<uint32_t> place{3};
     h.config.register_choice = [](uintptr_t, Utf8, Utf8, Utf8, const Utf8*, size_t n, uint32_t v, void (*)(uintptr_t, uint32_t, uint32_t), uintptr_t) { assert(n == 4 && v == 3); return 77u; };
     h.config.get_choice = [](uintptr_t, uint32_t id) { assert(id == 77); return place.load(); };
     static std::vector<std::pair<int, bool>> injected; h.input_ext.inject_key = [](uintptr_t, uint8_t vk, bool down) { injected.push_back({vk, down}); return true; };
     h.config.get_int = [](uintptr_t, uint32_t id) { return values[id]; };
     h.config.get_bool = [](uintptr_t, uint32_t id) { return values[id] != 0; };
+    static const auto set = [](uint32_t id, int64_t v) { assert(on_set.count(id)); if (values[id] != v) { values[id] = v; told.push_back([=] { on_set[id](v); }); } return true; };
+    h.config.set_int = [](uintptr_t, uint32_t id, int64_t v) { return set(id, v); };
+    h.config.set_bool = [](uintptr_t, uint32_t id, bool v) { return set(id, v); };
+    h.config.set_choice = [](uintptr_t, uint32_t id, uint32_t v) { assert(id == 77 && v < 4); place = v; return true; };
     h.actions_ext.get_binding = [](uintptr_t, uint32_t, KeyChord* k, PadChord*) { *k = {0x77, 0}; return true; };
     // The frame GTA shows: a wall, and the phone's screen on it, swaying.
     h.frames.last_extent = [](uintptr_t, uint32_t* w, uint32_t* hh) { *w = 1920; *hh = 1080; return true; };
@@ -289,7 +294,7 @@ int main(int argc, char** argv) {
 
     Pad title{};                                   // what GTA would read
     Pad hands{};                                   // what the player holds
-    const auto frames = [&](int n) { for (int i = 0; i < n; ++i) { title = hands; c.on_gamepad(c.user, 0, true, &title); ++vise_ticks; fake_console::phone_is_out = phone_out; if (phone_out) ++laid; if (fake_console::on && fake_console::counting) ++fake_console::drawn; c.tick(c.user, 0, 0.016, true); std::this_thread::sleep_for(16ms); } };
+    const auto frames = [&](int n) { for (int i = 0; i < n; ++i) { title = hands; c.on_gamepad(c.user, 0, true, &title); ++vise_ticks; fake_console::phone_is_out = phone_out; if (phone_out) ++laid; if (fake_console::on && fake_console::counting) ++fake_console::drawn; for (auto& t : std::exchange(told, {})) t(); c.tick(c.user, 0, 0.016, true); std::this_thread::sleep_for(16ms); } };
     const auto until = [&](auto done, int seconds) { for (int i = 0; i < seconds * 60 && !done(); ++i) frames(1); return done(); };
     const auto tap = [&](uint32_t b) { hands.buttons |= b; frames(4); hands.buttons &= ~b; frames(8); };
     const auto key = [&](uint8_t vk) { const bool d = c.on_key(c.user, vk, true, 1, 0); frames(3); const bool up = c.on_key(c.user, vk, false, 0, 0); frames(3); return d && up; };
@@ -392,6 +397,23 @@ int main(int argc, char** argv) {
         until([] { return logged("TEST wide 512"); }, 40); CHECK("the phone after it: as wide as the phone", logged("TEST wide 512"));
         const pid_t end = child; int state; c.shutdown(c.user); CHECK("screen: ends with GTA", waitpid(end, &state, 0) == end && !many());
         printf("%d failed\n", failures); return failures != 0;
+    }
+    if (std::getenv("RH_SETUP")) {                 // the settings' tab "In GTA", which hooks.js opens and uses. RH_CONSOLE=1 too: on the TV
+        const bool tv = std::getenv("RH_CONSOLE"); constexpr uint32_t RIGHT = 512;
+        if (tv) { phone_out = false; fake_console::on = true; }
+        frames(40); const bool over = values[set_id["window"]], tv_over = values[set_id["console_window"]]; const auto sandbox = values[set_id["no_sandbox"]];
+        on_toggle(0, 1); CHECK("settings: the tab In GTA is there", until([] { return logged("TEST gta tab"); }, 40) && logged("TEST tab hidden false"));
+        frames(60);
+        if (!tv) shot("/tmp/rh_setup.ppm");
+        else { std::lock_guard g(fake_console::mx); const auto& p = fake_console::lies.begin()->second; FILE* f = fopen("/tmp/rh_setup_tv.ppm", "wb"); fprintf(f, "P6 2048 2048 255\n"); for (size_t i = 0; i < p.size(); i += 4) fwrite(&p[i], 1, 3, f); fclose(f); }
+        CHECK("settings: what is changed there is told", until([] { return logged("TEST gta "); }, 10) && until([] { return logged(" 20 12"); }, 10));
+        CHECK("settings: PengVIn has it, switches", until([&] { return values[set_id["window"]] == !over && values[set_id["console_window"]] == !tv_over; }, 3));
+        CHECK("settings: and numbers and lists", until([] { return values[set_id["glass_ahead_ms"]] == 20 && place == 2; }, 3));
+        CHECK("settings: the sandbox can't be switched off from the page", values[set_id["no_sandbox"]] == sandbox);
+        set(set_id["glass_ahead_ms"], -10); CHECK("settings: a change in PengVIn's menu shows", until([] { return logged("TEST gta tracking -10"); }, 5));
+        tap(RIGHT); CHECK("settings: the controller moves a slider", until([] { return values[set_id["glass_ahead_ms"]] == -5; }, 3));
+        on_toggle(0, 1); frames(20); const pid_t last = child; int st; c.shutdown(c.user);
+        CHECK("settings: ends with GTA", waitpid(last, &st, 0) == last); printf("%d failed\n", failures); return failures != 0;
     }
     if (std::getenv("RH_CONSOLE")) {               // the in-game console, with the phone away
         using namespace fake_console;

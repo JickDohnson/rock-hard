@@ -89,7 +89,7 @@ You can change the frets, strum, star power and pause under **Settings, Controls
 
 ## Show over GTA
 
-The phone and the console each have this setting, in GTA under **Pause, Settings, PengVIn, Mods**. It is on for both.
+The phone and the console each have this setting, in Rock Hard under **Settings, In GTA**. It is on for both, and changes the next time you open Rock Hard. PengVIn's own menu has it too, under **Pause, Settings, PengVIn, Mods**.
 
 | | On | Off |
 |---|---|---|
@@ -99,7 +99,7 @@ The phone and the console each have this setting, in GTA under **Pause, Settings
 
 ## If something is wrong
 
-These settings are in the same place.
+These settings are in the same two places. **Run without browser sandbox** is only in PengVIn's menu.
 
 | Problem | Try |
 |---|---|

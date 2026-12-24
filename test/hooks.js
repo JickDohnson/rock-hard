@@ -29,6 +29,11 @@ if (globalThis.SETUP) setTimeout(async () => {
   say(`tabs ${await key("ArrowDown")} ${await key("ArrowUp")} ${await key("ArrowRight")} ${await key("ArrowDown")} ${await key("ArrowDown")}`);
   document.getElementById("gtaTab").click(); await wait(200);
   at("console_window").click(); await wait(200); at("window").click();
+  if (!at("no_sandbox")) {                       // on Linux: a list too, and what the page must not reach
+    const place = at("console_menu"); place.value = 2; place.dispatchEvent(new Event("change", { bubbles: true }));
+    globalThis.phoneConfig("no_sandbox", 1); globalThis.phoneConfig("no_such", 1);
+  }
   const t = at("glass_ahead_ms"); t.value = 20; t.dispatchEvent(new Event("input", { bubbles: true })); await wait(1000);
   say(`gta ${at("window").checked} ${at("console_window").checked} ${t.value} ${document.querySelectorAll("#gtaRows label").length}`);
+  t.focus(); let seen = t.value; setInterval(() => { if (t.value !== seen) say(`gta tracking ${seen = t.value}`); }, 50);
 }, 3500);
