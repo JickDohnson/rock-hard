@@ -124,6 +124,8 @@ void follow_ini() {
 }
 // PengVIn shows these in GTA's own menu. Here the game's settings screen has them (its tab "In GTA"): it gets the list, and
 // says what was changed. That comes on another thread, and is done on ours.
+// Not the browser's sandbox: the page plays downloaded songs, which it protects from. That one is only in rock-hard.ini.
+bool in_game(const Setting& s) { return s.key != "window_monitor" && s.key != "no_sandbox"; }
 std::mutex wish_mx;
 std::deque<std::pair<std::string, int64_t>> wishes;
 void follow_wishes() {
@@ -135,7 +137,7 @@ void follow_wishes() {
         uint32_t id = 0;
         {
             std::lock_guard l(set_mx);
-            for (size_t i = 0; i < settings.size() && !id; ++i) if (settings[i].key == key) {
+            for (size_t i = 0; i < settings.size() && !id; ++i) if (settings[i].key == key && in_game(settings[i])) {
                 const int64_t to = std::clamp(v, settings[i].min, settings[i].max);
                 if (to == settings[i].value) break;
                 settings[i].value = to; s = settings[i]; id = uint32_t(i + 1);
@@ -209,7 +211,7 @@ void fill() {
     host.mod_dir = u(mod_dir);
     host.log = [](uintptr_t, uint8_t level, Utf8 t) { say((level == 0 ? "ERROR: " : level == 1 ? "warning: " : "") + str(t)); };
     host.toast = [](uintptr_t, Utf8 t, uint32_t ms) { say("message: " + str(t)); std::lock_guard l(toast_mx); if (toasts.size() < 5) toasts.push_back({str(t).substr(0, 250), ms}); };
-    host.actions.register_action = [](uintptr_t, const ActionDesc* a) -> uint32_t {     // there is only the one, on F8
+    host.actions.register_action = [](uintptr_t, const ActionDesc* a) -> uint32_t {     // there is only the one, on Page Up
         input::toggle_key = a->default_key.vk;
         input::on_toggle = [f = a->callback, user = a->user] { f(user, 1); };
         return 1;
@@ -355,7 +357,7 @@ std::string settings_list() {
     std::string t = "[";
     std::lock_guard l(set_mx);
     for (const Setting& s : settings) {
-        if (s.key == "window_monitor") continue;
+        if (!in_game(s)) continue;
         t += std::string(t.size() > 1 ? "," : "") + "{\"key\":" + q(s.key) + ",\"label\":" + q(s.label) + ",\"about\":" + q(s.about) + ",\"kind\":" + (s.kind == Setting::BOOL ? "\"bool\"" : s.kind == Setting::INT ? "\"int\"" : "\"choice\"")
            + ",\"value\":" + std::to_string(s.value) + ",\"min\":" + std::to_string(s.min) + ",\"max\":" + std::to_string(s.max) + ",\"step\":" + std::to_string(s.step) + ",\"options\":[";
         for (size_t i = 0; i < s.options.size(); ++i) t += (i ? "," : "") + q(s.options[i]);

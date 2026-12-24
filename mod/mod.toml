@@ -1,5 +1,5 @@
 name = "Rock Hard"
-version = "0.2.0"
+version = "0.3.0"
 description = "Play guitar and bass on your in-game phone and games console. Clone Hero and YARG songs, with controller, keyboard or mouse."
 library = "rock_hard.so"
 abi = "1.6"

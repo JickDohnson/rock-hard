@@ -21,16 +21,16 @@ settings are kept.
 
 PLAY
  Load in and wait a minute.
- Phone:   take it out and pick Rock Hard, the last app, or press F8.
+ Phone:   take it out and pick Rock Hard, the last app, or press Page Up.
  TV:      turn on the in-game console. Rock Hard is the third game in its
-          menu, in the place of Tenebrae Lux. F8 opens it too.
+          menu, in the place of Tenebrae Lux. Page Up opens it too.
 
               Controller            Keyboard
  Frets        A, B, Y, X, LB        A, S, D, F, G
  Strum        D-pad up or down      Up, Down or Enter
  Star power   View (Back)           Space
  Pause        Menu (Start)          Esc
- Close        hold View + Menu      F8
+ Close        hold View + Menu      Page Up
 
  The mouse works in the menus. While Rock Hard is open, GTA gets no input.
  For songs: Play, then Main setlist, Festival or Find songs.
@@ -47,9 +47,9 @@ IF SOMETHING IS WRONG
    GTA slows down or stutters:               lower "Over GTA: frame rate", or
                                              turn off "Go ahead of GTA"
    No icon on the phone:                     turn "Icon on the phone" off and
-                                             on, then restart GTA. F8 always
+                                             on, then restart GTA. Page Up always
                                              works
-   It never opens, or the log says sandbox:  "Run without browser sandbox"
+   It never opens, or the log says sandbox:  no_sandbox = on, in rock-hard.ini
  If GTA crashes, take both files out again and send rock-hard.log from the mods
  folder. A new start of GTA overwrites it, so copy it first. It has no names or
  folders in it.

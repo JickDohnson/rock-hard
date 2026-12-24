@@ -761,13 +761,14 @@ struct Controls {
             // A on Rock Hard's icon opens it. GTA doesn't get that press.
             const uint32_t pressed = raw & ~before;
             before = raw;
-            if (Clock::now() - changed < CLOSED) latch |= pressed;
+            const bool settling = Clock::now() - changed < CLOSED;
+            if (settling) latch |= pressed;
             else if (pressed & PAD_A && grid.picked()) { grid.pick(); latch |= PAD_A; }
             if (console_menu.showing()) {            // or in the console's menu
                 const bool moving = raw & (PAD_LEFT | PAD_RIGHT) || std::fabs(p->left_x) > 0.4f;
                 if (console_menu.waiting()) { p->buttons &= ~(PAD_LEFT | PAD_RIGHT); p->left_x = 0; }
                 else if (moving) console_menu.moved();
-                if (pressed & PAD_A && !console_menu.press(true)) latch |= PAD_A;
+                if (pressed & PAD_A && !settling && !console_menu.press(true)) latch |= PAD_A;
             }
             latch &= raw;
             p->buttons &= ~latch;
@@ -1031,7 +1032,7 @@ struct App {
         const bool from_grid = grid.tick(!open), tapped = tile.opened() || from_grid, key = toggle.exchange(false);
         if (!open) {
             const bool there = console.on();
-            if (there && !hinted && player_ready) { hinted = true; toast(host->config.get_choice(host->config.ctx, set_console_place) ? "Rock Hard is among the console's games. F8 opens it too." : "Press F8 to play Rock Hard on the console.", 6000); say("the console is on"); }
+            if (there && !hinted && player_ready) { hinted = true; toast(host->config.get_choice(host->config.ctx, set_console_place) ? "Rock Hard is among the console's games. Page Up opens it too." : "Press Page Up to play Rock Hard on the console.", 6000); say("the console is on"); }
             if ((tapped || key || from_menu) && player_ready) start(!tapped && (there || from_menu));
             else if (game.alive && now - closed_at > std::chrono::minutes(host->config.get_int(host->config.ctx, set_keep))) { say("quitting the game: not used for a while"); game.stop(); }
             return;
@@ -1135,7 +1136,7 @@ extern "C" __attribute__((visibility("default"))) bool pengvin_mod_entry(const H
     ActionDesc a{};
     a.size = sizeof a;
     a.id = u("toggle"); a.label = u("Open or close Rock Hard"); a.description = u("With the phone out, or the in-game console on.");
-    a.default_key = {0x77, 0};           // F8
+    a.default_key = {0x21, 0};           // Page Up
     a.consume = true;
     a.callback = [](uintptr_t, uint32_t) { toggle = true; };
     act_toggle = h->actions.register_action(h->actions.ctx, &a);
