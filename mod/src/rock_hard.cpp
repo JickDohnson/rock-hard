@@ -790,6 +790,7 @@ struct Controls {
         });
     }
     void leave_guitar() { guitar_on = false; if (guitar_thread.joinable()) guitar_thread.join(); guitar.leave(); }
+    ~Controls() { leave_guitar(); }                  // GTA may end without a word: a thread left running would end it with a crash
 #endif
     void pad(uint32_t s, bool connected, Pad* p) {
         std::lock_guard l(mx);
