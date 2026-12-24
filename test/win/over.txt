@@ -1,0 +1,36 @@
+log ready
+phone 1
+wait 1000
+down 77
+up 77
+log started the game
+log TEST menu
+wait 3000
+gta from here
+shot c1
+sway 60
+wait 3000
+shot c2
+pad 4
+wait 200
+pad 0
+log TEST songs
+wait 1500
+pad 4
+wait 200
+pad 0
+log TEST setup
+wait 1000
+pad 4
+wait 200
+pad 0
+log TEST song started
+wait 5000
+shot c3
+fps
+wait 8000
+gta hears nothing
+down 77
+up 77
+wait 2000
+shot c4

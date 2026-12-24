@@ -6,9 +6,16 @@
 // Threads: tick runs on the title's script thread, on_key/on_gamepad on PengVIn's input thread, and one
 // thread of ours reads the program's pictures and messages, and puts the pictures on the phone.
 #include "pengvin_abi.h"
+#ifdef _WIN32
+#include "win/shim.h"                       // what is missing there, before anything uses it
+#endif
 #include "glass.h"
 #include "align.h"
+#ifdef _WIN32
+#include "win/no_grid.h"                    // there VISE puts the icon on the phone
+#else
 #include "grid.h"
+#endif
 #include "console.h"
 #include "phone_screen.h"
 #include "console_menu.h"
@@ -21,15 +28,19 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
-#include <fcntl.h>
 #include <mutex>
-#include <poll.h>
 #include <string>
+#include <thread>
+#include <vector>
+#ifdef _WIN32
+#include "win/link.h"
+#else
+#include <fcntl.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
-#include <thread>
 #include <unistd.h>
-#include <vector>
+#endif
 
 namespace {
 using Clock = std::chrono::steady_clock;
@@ -48,7 +59,11 @@ Utf8 u(const char* s) { return {reinterpret_cast<const uint8_t*>(s), std::strlen
 std::string str(Utf8 s) { return {reinterpret_cast<const char*>(s.data), s.len}; }
 void say(const std::string& s, int level = 2) { host->log(host->ctx, uint8_t(level), u(s)); }
 void toast(const std::string& s, uint32_t ms = 5000) { host->toast(host->ctx, u(s), ms); }
+#ifdef _WIN32
+uint64_t now_ns() { return win::now_ns(); }
+#else
 uint64_t now_ns() { timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return uint64_t(t.tv_sec) * 1000000000u + uint64_t(t.tv_nsec); }
+#endif
 
 Console console;
 PhoneScreen phone_screen;
@@ -56,8 +71,12 @@ ConsoleMenu console_menu;
 
 // ---------------------------------------------------------------- the game's program
 struct Program {
+#ifdef _WIN32
+    win::Link link;                      // to the program, and from it
+#else
     std::mutex mx;                       // guards socket
     int socket = -1;                     // to the program; its input closing ends it
+#endif
     // Each picture goes on the phone from the reader's thread, as it comes. GTA's scripts tick only about 30
     // times a second, fewer than it draws. PengVIn's layers have a lock of their own and need no title thread.
     std::mutex lay_mx;                   // guards live, and the order of set and clear
@@ -145,9 +164,13 @@ struct Program {
     std::atomic<bool> alive{false}, booted{false}, sandbox{false}, unpacked{false}, exit_pressed{false};
 
     void send(const std::string& line) {
+#ifdef _WIN32
+        link.send(line);
+#else
         std::lock_guard l(mx);
         // Never waits: a program that stopped reading must not hold up the game's input.
         if (socket >= 0) (void)!::send(socket, line.data(), line.size(), MSG_NOSIGNAL | MSG_DONTWAIT);
+#endif
     }
 
     // The program is started for one of two places. Over GTA: drawn on top of the game, just where the phone's
@@ -177,6 +200,21 @@ struct Program {
         stop();
         on_console = for_console; over = over_wanted(on_console); place = on_console ? SCREEN : PHONE;
         wide = on_console ? Console::W : W; high = on_console ? Console::H : H;
+#ifdef _WIN32
+        const std::string dir = str(host->mod_dir) + "\\app", exe = dir + "\\rock-hard.exe";
+        std::vector<std::string> args{"--rh-data=" + str(host->data_dir)};
+        if (host->config.get_bool(host->config.ctx, set_nosandbox)) args.push_back("--no-sandbox");
+        char glass[60]; std::snprintf(glass, sizeof glass, "--rh-glass=%.0f,%.0f,%.0f,%.0f", place.w, place.h, place.rim, place.edge);
+        if (over) { args.push_back("--rh-over=1"); args.push_back(glass); }
+        else if (on_console) args.push_back("--rh-console=1");
+        struct { DWORD pid = 0; } got;
+        window_told.clear();
+        if (const DWORD e = link.start(exe, args, got.pid)) {
+            say("could not start the game's program, Windows' error " + std::to_string(e), 0);
+            toast(e == ERROR_FILE_NOT_FOUND || e == ERROR_PATH_NOT_FOUND ? "Rock Hard's app folder is missing. Copy the whole mod folder again." : "Rock Hard could not start. Its log says why.");
+            return false;
+        }
+#else
         const std::string dir = str(host->mod_dir) + "/app", exe = dir + "/rock-hard", data = "--rh-data=" + str(host->data_dir);
         chmod(exe.c_str(), 0755);        // unpacking may have lost it
         chmod((dir + "/chrome_crashpad_handler").c_str(), 0755);
@@ -205,21 +243,43 @@ struct Program {
         }
         fcntl(got.extra[0], F_SETPIPE_SZ, 1 << 20);
         { std::lock_guard l(mx); socket = pair[0]; }
+#endif
         alive = true; booted = false; menus = true; { std::lock_guard l(lay_mx); plain.clear(); finding = false; } sandbox = unpacked = false; exit_pressed = false;
+#ifdef _WIN32
+        reader = std::thread([this] { read_all(); });
+#else
         reader = std::thread([this, got] { read_all(got.extra[0], got.output, got.errors); });
+#endif
         say("started the game, pid " + std::to_string(got.pid));
         return true;
     }
 
     void stop() {                        // the program quits when its input closes
+#ifdef _WIN32
+        link.hang_up();
+        if (reader.joinable()) reader.join();
+        link.stop();
+#else
         { std::lock_guard l(mx); if (socket >= 0) { ::shutdown(socket, SHUT_RDWR); ::close(socket); socket = -1; } }
         quit = true;
         if (reader.joinable()) reader.join();
         quit = false;
+#endif
     }
+#ifdef _WIN32
+    std::string window_told;             // where GTA's window is on the screens, as the app last heard it
+    void tell_window() {
+        const std::string now = win::window_place();
+        if (now.empty() || now == window_told) return;
+        window_told = now;
+        send("window " + now + "\n");
+    }
+#endif
 
 private:
+#ifndef _WIN32
     std::atomic<bool> quit{false};
+#endif
 
     void line(const std::string& s, bool error) {
         if (!error && s == "RH ready") booted = true;
@@ -232,7 +292,43 @@ private:
         }
     }
 
+    void picture(std::vector<uint8_t>& bgra, std::vector<uint8_t>& rgba) {
+        if (on_console) {                            // stays as it is: Console wants it so
+            const uint32_t n = made_at(bgra);
+            arrived(bgra, n); bgra.resize(size_t(wide) * high * 4);
+            return;
+        }
+        for (size_t i = 0; i < bgra.size(); i += 4) { rgba[i] = bgra[i + 2]; rgba[i + 1] = bgra[i + 1]; rgba[i + 2] = bgra[i]; rgba[i + 3] = 255; }
+        arrived(rgba, made_at(rgba));
+    }
+
     // Pictures: "RHFR", width, height, bytes, then the bytes as BGRA, top row first.
+#ifdef _WIN32
+    void read_all() {
+        std::thread lines([this] {
+            std::string t;
+            char buf[4096];
+            for (int64_t n; (n = link.read(win::Link::FROM, buf, sizeof buf)) > 0;) {
+                t.append(buf, size_t(n));
+                for (size_t at; (at = t.find('\n')) != std::string::npos; t.erase(0, at + 1)) { const bool error = t[0] == '!'; line(t.substr(error, at - error), error); }
+                if (t.size() > 8192) t.clear();
+            }
+        });
+        std::vector<uint8_t> bgra(size_t(wide) * high * 4), rgba(on_console ? 0 : bgra.size());
+        const auto fill = [this](void* to, size_t n) {
+            for (size_t have = 0; have < n;) { const int64_t got = link.read(win::Link::PICTURES, static_cast<uint8_t*>(to) + have, n - have); if (got <= 0) return false; have += size_t(got); }
+            return true;
+        };
+        for (uint32_t head[4]; fill(head, sizeof head) && fill(bgra.data(), bgra.size());) {
+            if (std::memcmp(head, "RHFR", 4) || head[1] != wide || head[2] != high || head[3] != bgra.size()) { say("the game sent a bad picture", 0); break; }
+            picture(bgra, rgba);
+        }
+        link.hang_up();
+        lines.join();
+        if (const DWORD code = link.exit_code(); code && code != STILL_ACTIVE) say("the game's program ended with " + std::to_string(code), 1);
+        alive = false;
+    }
+#else
     void read_all(int pictures, int out, int err) {
         std::string text[2];
         std::vector<uint8_t> bgra(size_t(wide) * high * 4), rgba(on_console ? 0 : bgra.size());
@@ -264,17 +360,12 @@ private:
             }
             if (have < sizeof head + bgra.size()) continue;
             have = 0;
-            if (on_console) {                        // stays as it is: Console wants it so
-                const uint32_t n = made_at(bgra);
-                arrived(bgra, n); bgra.resize(size_t(wide) * high * 4);
-                continue;
-            }
-            for (size_t i = 0; i < bgra.size(); i += 4) { rgba[i] = bgra[i + 2]; rgba[i + 1] = bgra[i + 1]; rgba[i + 2] = bgra[i]; rgba[i + 3] = 255; }
-            arrived(rgba, made_at(rgba));
+            picture(bgra, rgba);
         }
         for (int fd : {pictures, out, err}) ::close(fd);
         alive = false;
     }
+#endif
 } game;
 
 // ---------------------------------------------------------------- in step with GTA
@@ -806,6 +897,9 @@ struct App {
         send_settings();
         game.send("show\n");
         controls.take();
+#ifdef _WIN32
+        win::capture(true);
+#endif
         if (!on_console) tile.hold(true);
     }
     void close() {
@@ -814,6 +908,9 @@ struct App {
         if (!game.on_console && game.pictured && !phone_screen.painted()) say("PengVIn's screens don't see the phone, so its picture was laid the old way, which takes much of the card's memory", 1);
         open = false; after_close = 2;
         controls.give_back();
+#ifdef _WIN32
+        win::capture(false);
+#endif
         game.send("hide\n");
         beat.stop(); track.stop();
         show_pointer(false);
@@ -862,6 +959,9 @@ struct App {
         if (key || game.exit_pressed || controls.close_pressed || !player_ready) return close();
 
         if (game.over) {                 // over GTA only while GTA is the window in use
+#ifdef _WIN32
+            game.tell_window();
+#endif
             const auto state = host->keyboard.window_state;
             if (!state || state(host->keyboard.ctx) & WINDOW_FOCUSED) focused_at = now;
             const bool gone = now - focused_at > milliseconds(250);

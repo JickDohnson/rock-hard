@@ -8,6 +8,21 @@ const { app, BrowserWindow, ipcMain, protocol, screen, session } = require("elec
 const fs = require("fs"), path = require("path");
 const { keyOf } = require("./keys.js");
 
+// On Windows Electron has no standard input, so the mod gives three named pipes: --rh-pipe=<their name's beginning>.
+// A line from here that starts with ! is an error. `window <x> <y> <width> <height>`, over GTA: where its picture is, in pixels.
+const WINDOWS = process.platform === "win32";
+const pipe = (end) => {
+  const s = require("net").connect(process.argv.find((a) => a.startsWith("--rh-pipe=")).slice(10) + end);
+  for (const e of ["error", "close"]) s.on(e, () => app.exit(0));       // the mod has gone
+  return s;
+};
+const input = WINDOWS ? pipe("-in") : process.stdin, output = WINDOWS ? pipe("-out") : process.stdout;
+if (WINDOWS) {
+  console.error = (...a) => output.write(`!${a.join(" ").replaceAll("\n", " ")}\n`);
+  const exit = app.exit.bind(app);
+  app.exit = (code) => (code ? setTimeout(() => exit(code), 200) : exit(0));      // what went wrong is said first
+}
+
 const PICTURES = 3;
 const GAME = path.join(__dirname, "game");
 const HOME = "rockhard://game/";
@@ -20,7 +35,7 @@ const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slic
 // --rh-console=1: off screen as well, but wide, for the in-game console.
 const [W, H] = arg("rh-console") ? [1280, 720] : [512, 1024];
 const onConsole = !!arg("rh-console"), menuRate = () => (onConsole ? Math.min(fps, 40) : fps);   // GTA hardly shows more there
-const over = !!arg("rh-over"), glass = arg("rh-glass") || "512,1024,20,10", monitor = Number(arg("rh-screen")) || 0;   // monitor 0: the fastest
+const over = !!arg("rh-over"), pictures = WINDOWS && !over ? pipe("-pictures") : null, glass = arg("rh-glass") || "512,1024,20,10", monitor = Number(arg("rh-screen")) || 0;   // monitor 0: the fastest
 const data = arg("rh-data");
 if (data) app.setPath("userData", path.join(data, "profile"));   // songs, settings and bests live here
 // Chromium keeps a page's zoom there too. The phone's own screen needs one of a half, and over GTA it came back: the
@@ -35,9 +50,10 @@ app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 if (!process.argv.some((a) => a.startsWith("--rh-over"))) app.commandLine.appendSwitch("force-device-scale-factor", "1");   // over GTA: the monitor's own
 app.commandLine.appendSwitch("disable-renderer-backgrounding");
 app.commandLine.appendSwitch("disable-component-update");
+if (WINDOWS) app.commandLine.appendSwitch("disable-features", "CalculateNativeWinOcclusion");     // it would stop drawing behind GTA
 protocol.registerSchemesAsPrivileged([{ scheme: "rockhard", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, codeCache: true } }]);
 
-const say = (line) => process.stdout.write(`RH ${line}\n`);
+const say = (line) => output.write(`RH ${line}\n`);
 const mouse = { x: -1, y: -1, buttons: 0, count: 0, last: "", when: 0, px: 0, py: 0 };
 let ahead = 10;                                     // glass.js: how far ahead to place the game
 let song = false;                                   // a song is running, in step with GTA's draws
@@ -56,6 +72,7 @@ function pump() {
   next = null; sending = true; sentAt = performance.now();
   const head = Buffer.alloc(16);
   head.write("RHFR"); head.writeUInt32LE(W, 4); head.writeUInt32LE(H, 8); head.writeUInt32LE(pixels.length, 12);
+  if (WINDOWS) { pictures.write(head); pictures.write(pixels, () => { sending = false; pump(); }); return; }
   const write = (buf, done) => fs.write(PICTURES, buf, (err, n) => {
     if (err?.code === "EAGAIN") return setTimeout(() => write(buf, done), 1);
     if (err) return app.exit(0);                    // the mod has gone
@@ -107,6 +124,7 @@ async function start() {
     win = new BrowserWindow({ ...bounds, show: false, frame: false, focusable: false, skipTaskbar: true, resizable: false, hasShadow: false, alwaysOnTop: true,
       transparent: true, backgroundColor: "#00000000", webPreferences: { ...pageIs, preload: path.join(__dirname, "around.js"), webviewTag: true } });
     win.setIgnoreMouseEvents(true);
+    if (WINDOWS) cover();
     if (shown) win.showInactive();
   } else win = new BrowserWindow({ width: W / 2, height: H / 2, show: false, frame: false, useContentSize: true, backgroundColor: "#05070d",
     webPreferences: { offscreen: { deviceScaleFactor: 2 }, zoomFactor: 0.5, ...pageIs } });
@@ -151,10 +169,22 @@ async function start() {
 
 let gta = null;                                     // x, y, width, height of GTA's window on its monitor
 function place() { if (over && gta && win && page) win.webContents.send("glass", { gta }); }
+let where = null;                         // on Windows: GTA's picture on the desktop. The window covers just that
+function cover() {
+  if (!where || !win) return;
+  const [x, y, width, height] = where;
+  win.setBounds(screen.screenToDipRect(null, { x, y, width, height }));
+}
+function raise() {                        // GTA may be a window that stays on top itself, and comes back over ours
+  if (!win || !shown) return;
+  win.setAlwaysOnTop(true, "screen-saver");
+  win.moveTop();
+}
+if (WINDOWS && over) setInterval(raise, 700);
 function tell(m) { page.send("rh", m); }
 
 function state() {
-  if (over && win) { if (shown) win.showInactive(); else win.hide(); }
+  if (over && win) { if (shown) { win.showInactive(); if (WINDOWS) raise(); } else win.hide(); }
   if (!loaded) return;
   const wc = page;
   if (!over) wc.setFrameRate(song ? 120 : menuRate());
@@ -201,6 +231,7 @@ const commands = {
     if (v[0] === "gone") return win.webContents.send("glass", { gone: true });
     win.webContents.send("glass", { q: v.slice(0, 8).map(Number), w: Number(v[8]), h: Number(v[9]), lead: ahead, ms: Number(v[10]) / 1e6 });
   },
+  window(...v) { where = v.map(Number); cover(); },
   key(vk, down, repeat, mods, hex) {
     if (!loaded) return;
     const k = keyOf(Number(vk), Number(mods), hex ? Buffer.from(hex, "hex").toString("utf8") : "");
@@ -208,18 +239,18 @@ const commands = {
   },
 };
 let rest = "";
-process.stdin.setEncoding("utf8");
-process.stdin.on("data", (chunk) => {
+input.setEncoding("utf8");
+input.on("data", (chunk) => {
   rest += chunk;
   const lines = rest.split("\n");
   rest = lines.pop();
   for (const l of lines) { const [name, ...args] = l.trim().split(" "); if (Object.hasOwn(commands, name)) commands[name](...args); }
 });
-for (const end of ["end", "close", "error"]) process.stdin.on(end, () => app.exit(0));
-process.stdout.on("error", () => app.exit(0));
+for (const end of ["end", "close", "error"]) input.on(end, () => app.exit(0));
+output.on("error", () => app.exit(0));
 
 // From over.cpp: where GTA's window is, and that it went to another monitor.
-if (over) {
+if (over && !WINDOWS) {
   let part = "";
   // A socket, not a file stream: that one waits in a thread, and the program could not quit.
   const news = new (require("net").Socket)({ fd: 4, readable: true, writable: false });

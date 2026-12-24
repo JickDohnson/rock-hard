@@ -1,0 +1,21 @@
+log ready
+choose 2
+console 1
+log the console is on
+wait 2500
+pad 4
+wait 150
+pad 0
+log started the game
+log found the console's screen
+log TEST menu
+wait 4000
+shot e1
+pad 4
+wait 200
+pad 0
+log TEST songs
+wait 1500
+console 0
+wait 8000
+shot e2

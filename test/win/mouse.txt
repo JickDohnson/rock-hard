@@ -1,0 +1,33 @@
+log ready
+phone 1
+wait 1000
+gta from here
+down 77
+up 77
+log started the game
+log TEST menu
+wait 3000
+mouse 682 436
+wait 1500
+shot d1
+click 1
+wait 150
+click 0
+log TEST in settings
+wait 1500
+gta hears nothing
+shot d2
+phone 0
+wait 6000
+shot d3
+gta from here
+phone 1
+wait 500
+mouse 200 200
+click 1
+wait 100
+click 0
+down 45
+wait 100
+up 45
+gta hears keys

@@ -6,3 +6,4 @@ __pycache__/
 # Recordings, and drafts with pictures of GTA in them
 videos/
 logo-ideas/
+dist-win/

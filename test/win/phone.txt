@@ -1,0 +1,57 @@
+log ready
+phone 1
+log the app is on the phone's home screen list
+wait 1500
+save a0
+gta from here
+down 77
+up 77
+log started the game
+log TEST menu
+wait 1500
+save a1
+pad 4
+wait 200
+pad 0
+log TEST songs
+wait 1200
+gta hears nothing
+save a2
+pad 4
+wait 200
+pad 0
+log TEST setup
+wait 800
+pad 4
+wait 200
+pad 0
+log TEST song started
+wait 5000
+save a3
+pad 4
+wait 60
+pad 68
+wait 60
+pad 0
+log TEST input
+fps
+down 53
+wait 150
+up 53
+log TEST input 1 true
+wait 12000
+gta hears nothing
+down 77
+up 77
+wait 1500
+save a4
+gta from here
+down 41
+wait 200
+up 41
+gta hears keys
+tap
+wait 2500
+save a5
+phone 0
+wait 3000
