@@ -40,11 +40,11 @@ At home, sit down on the couch and turn on the console: Rock Hard is one of its 
 
 ### On Windows
 
-- GTA VI **1.0.2.1** running in a Windows port with native mods on. Tested on **VODKA 0.9.2**. larp-more-better should work too, but only its screens were tried.
+- GTA VI **1.0.2.1** running in a Windows port with native mods on. Played on **VODKA 0.9.2** and **larp-more-better**.
 - GTA in borderless or windowed mode, not exclusive fullscreen.
 - About 350 MB of space.
 
-This is the first Windows version. Not tried yet: VISE, HDR, display scaling, several monitors, frame generation together with **show over GTA**, and a PlayStation controller.
+This is the first Windows version. Not tried yet: HDR, display scaling, several monitors, frame generation together with **show over GTA**, and a PlayStation controller.
 
 ## Install
 

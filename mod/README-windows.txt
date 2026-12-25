@@ -1,7 +1,7 @@
 ROCK HARD FOR WINDOWS
 
 A guitar and bass game on the in-game phone and the in-game console's TV.
-For GTA VI 1.0.2.1. Tested on VODKA 0.9.2. larp-more-better should work too.
+For GTA VI 1.0.2.1. Played on VODKA 0.9.2 and larp-more-better.
 
 BACK UP YOUR SAVES FIRST. The icon is added to the phone's own app list while
 GTA runs.
