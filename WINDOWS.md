@@ -2,7 +2,7 @@
 
 Works in GTA VI 1.0.2.1 on VODKA 0.9.2 without VISE: on the phone and on the in-game console's TV, each on its own screen and over GTA, with the icon on the phone, songs, and controller, keyboard and mouse. Also played on larp-more-better, on another PC, without a log. It has been run with VISE too.
 
-Not tried in GTA: HDR, display scaling other than 100%, more than one monitor, a PlayStation controller, frame generation with the overlay, "Add folder" and "Add .sng".
+Not tried in GTA: HDR, display scaling other than 100%, more than one monitor, a PlayStation controller, "Add folder" and "Add .sng".
 
 Players: read `README.txt` in the download. It is `mod/README-windows.txt` here.
 

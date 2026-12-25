@@ -44,7 +44,7 @@ At home, sit down on the couch and turn on the console: Rock Hard is one of its 
 - GTA in borderless or windowed mode, not exclusive fullscreen.
 - About 350 MB of space.
 
-This is the first Windows version. Not tried yet: HDR, display scaling, several monitors, frame generation together with **show over GTA**, and a PlayStation controller.
+This is the first Windows version. Not tried yet: HDR, display scaling, several monitors, and a PlayStation controller.
 
 ## Install
 
