@@ -43,6 +43,14 @@ cp "$HERE"/patches/*.patch "$OUT/source/"
   echo "is under the GNU Lesser General Public License v3.0 or later; it ships unminified as its own file,"
   echo "vendor/codec-parser.js, so it can be read and replaced (its license: vendor/codec-parser.LICENSE)."
   echo
+  echo "Libraries YARG.Core uses, all under the MIT License (full texts below): Newtonsoft.Json 13.0.3"
+  echo "(_framework/Newtonsoft.Json.wasm, Copyright (c) 2007 James Newton-King, https://github.com/JamesNK/Newtonsoft.Json),"
+  echo "DryWetMIDI 7.0.0 (_framework/Melanchall.DryWetMidi.wasm, Copyright (c) 2018 Maxim Dobroselsky,"
+  echo "https://github.com/melanchall/drywetmidi) and ZString 2.5.1 (_framework/ZString.wasm, Copyright (c) 2020"
+  echo "Cysharp, Inc., https://github.com/Cysharp/ZString)."
+  echo ".NET 10 (_framework/dotnet.*, Microsoft.*.wasm, netstandard.wasm, System.*.wasm), MIT License, Copyright (c)"
+  echo ".NET Foundation and Contributors, https://github.com/dotnet/dotnet. Its own third-party notices are below too."
+  echo
   echo "YARG.Core includes the Moonscraper chart parser, under the BSD 3-Clause License:"
   echo
   cat "$Y/YARG.Core/MoonscraperChartParser/LICENSE"
@@ -51,6 +59,17 @@ cp "$HERE"/patches/*.patch "$OUT/source/"
   echo "===== MIT License (three.js) ====="
   echo
   cat "$HERE/node_modules/three/LICENSE"
+  echo
+  echo
+  cat "$HERE/licenses/engine-libraries.txt"
+  echo
+  echo
+  cat "$HERE/licenses/dotnet.txt"
+  echo
+  echo
+  echo "===== Ogg Vorbis decoder (vendor/ogg-vorbis.LICENSE) ====="
+  echo
+  cat "$HERE/licenses/ogg-vorbis.txt"
   echo
   echo
   echo "===== GNU LESSER GENERAL PUBLIC LICENSE (YARG.Core) ====="

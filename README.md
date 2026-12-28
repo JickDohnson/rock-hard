@@ -111,9 +111,9 @@ You can change the frets, strum, star power and pause under **Settings, Controls
 - **Your own songs:** use **My songs, Add folder**. The file window opens behind GTA, so switch to it with Alt+Tab.
 - **Driving yourself?** Let someone else drive. GTA gets none of your buttons while Rock Hard is open.
 
-## Show over GTA
+## Show over the title
 
-The phone and the console each have this setting, in Rock Hard under **Settings, In GTA**. It is on for both, and changes the next time you open Rock Hard. On Linux PengVIn's own menu has it too, under **Pause, Settings, PengVIn, Mods**. On Windows `rock-hard.ini` in the mods folder has it.
+The phone and the console each have this setting, in Rock Hard under **Settings, In the title**. It is on for both, and changes the next time you open Rock Hard. On Linux PengVIn's own menu has it too, under **Pause, Settings, PengVIn, Mods**. On Windows `rock-hard.ini` in the mods folder has it.
 
 | | On | Off |
 |---|---|---|
@@ -127,9 +127,9 @@ These settings are in the same two places. **Run without browser sandbox** is on
 
 | Problem | Try |
 |---|---|
-| The picture isn't on the phone or TV | Turn off **show over GTA** for it. Light so strong that the phone can't be seen can hide it from Rock Hard: after 7 seconds it then plays on the phone's own screen until you close it |
-| It trails behind the phone, or runs ahead | Raise or lower **Over GTA: tracking** |
-| GTA slows down | Lower **Over GTA: frame rate** |
+| The picture isn't on the phone or TV | Turn off **show over the title** for it. Light so strong that the phone can't be seen can hide it from Rock Hard: after 7 seconds it then plays on the phone's own screen until you close it |
+| It trails behind the phone, or runs ahead | Raise or lower **Over the title: tracking** |
+| GTA slows down | Lower **Over the title: frame rate** |
 | Notes early or late | Change the **picture delay**: there is one for over GTA, one for the phone's own screen and one for the console's |
 | Rock Hard isn't in the console's menu | Check **In the console's games**. Page Up opens it as long as the console is on |
 | No icon on the phone | Turn **Icon on the phone** off and on, then restart GTA. Page Up always works |

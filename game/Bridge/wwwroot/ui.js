@@ -1581,7 +1581,7 @@ for (const t of document.querySelectorAll(".tab")) {
   t.addEventListener("focus", () => selectTab(t.dataset.tab));   // moving onto a tab opens it
 }
 
-// ---- In GTA: the mod's own settings. The mod sends the list (app/preload.js) and hears
+// ---- In the title: the mod's own settings. The mod sends the list (app/preload.js) and hears
 // what is changed. The two that matter most come first.
 function renderGta() {
   const list = globalThis.phoneSettings;

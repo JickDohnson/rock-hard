@@ -452,11 +452,11 @@ int main(int argc, char** argv) {
         on_toggle(0, 1); frames(60); button(ORANGE, true); frames(3); unplug(); frames(60); tap(DOWN); CHECK("guitar: pulled out while it is played, all goes on", layer_on && title.buttons == 0);
         const pid_t last = child; int st; c.shutdown(c.user); CHECK("guitar: ends with GTA", waitpid(last, &st, 0) == last); printf("%d failed\n", failures); return failures != 0;
     }
-    if (std::getenv("RH_SETUP")) {                 // the settings' tab "In GTA", which hooks.js opens and uses. RH_CONSOLE=1 too: on the TV
+    if (std::getenv("RH_SETUP")) {                 // the settings' tab "In the title", which hooks.js opens and uses. RH_CONSOLE=1 too: on the TV
         const bool tv = std::getenv("RH_CONSOLE"); constexpr uint32_t RIGHT = 512;
         if (tv) { phone_out = false; fake_console::on = true; }
         frames(40); const bool over = values[set_id["window"]], tv_over = values[set_id["console_window"]]; const auto sandbox = values[set_id["no_sandbox"]];
-        on_toggle(0, 1); CHECK("settings: the tab In GTA is there", until([] { return logged("TEST gta tab"); }, 40) && logged("TEST tab hidden false"));
+        on_toggle(0, 1); CHECK("settings: the tab In the title is there", until([] { return logged("TEST gta tab"); }, 40) && logged("TEST tab hidden false"));
         frames(60);
         if (!tv) shot("/tmp/rh_setup.ppm");
         else { std::lock_guard g(fake_console::mx); const auto& p = fake_console::lies.begin()->second; FILE* f = fopen("/tmp/rh_setup_tv.ppm", "wb"); fprintf(f, "P6 2048 2048 255\n"); for (size_t i = 0; i < p.size(); i += 4) fwrite(&p[i], 1, 3, f); fclose(f); }

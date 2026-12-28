@@ -39,7 +39,7 @@ contextBridge.executeInMainWorld({
           down[i] = v;
         });
       } else if (m.kind === "setup") {
-        globalThis.phoneSettings = m.list;        // ui.js: the settings' tab "In GTA"
+        globalThis.phoneSettings = m.list;        // ui.js: the settings' tab "In the title"
         dispatchEvent(new Event("phonesettings"));
       } else if (m.kind === "beat") {
         clock = Math.min(clock, performance.now() - m.at);

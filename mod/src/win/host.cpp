@@ -122,7 +122,7 @@ void follow_ini() {
         if (s.on_choice) s.on_choice(s.user, id, uint32_t(s.value));
     }
 }
-// PengVIn shows these in GTA's own menu. Here the game's settings screen has them (its tab "In GTA"): it gets the list, and
+// PengVIn shows these in GTA's own menu. Here the game's settings screen has them (its tab "In the title"): it gets the list, and
 // says what was changed. That comes on another thread, and is done on ours.
 // Not the browser's sandbox: the page plays downloaded songs, which it protects from. That one is only in rock-hard.ini.
 bool in_game(const Setting& s) { return s.key != "window_monitor" && s.key != "no_sandbox"; }

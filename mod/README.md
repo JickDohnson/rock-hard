@@ -23,22 +23,24 @@ You can change the frets, strum, star power, pause, whammy bar and tilt in Rock 
 ## Notes
 
 - Works by itself. VISE isn't needed, and with VISE installed it uses VISE's way onto the phone.
-- Your phone has to be out, or the in-game console on. While Rock Hard is open, GTA gets none of your buttons.
+- Your phone has to be out, or the in-game console on. While Rock Hard is open, the title gets none of your buttons.
 - In the console's menu it takes the place of Tenebrae Lux. **In the console's games** moves it to another game's place, or turns it off.
 - Downloading songs needs internet. Nothing else does. No account.
-- Back up your saves before the first run. The icon is added to the phone's own app list while GTA runs.
+- Back up your saves before the first run. The icon is added to the phone's own app list while the title runs.
 
 ## Tips
 
 - **New to this, or on a keyboard?** Choose a song, then **Modifiers, All taps**: no strumming needed.
 - **Notes and music don't match?** Run **Settings, Calibration** in Rock Hard once.
-- **GTA slows down?** Lower **Over GTA: frame rate**.
-- **Picture not in place, or jumpy?** Turn off **show over GTA**, for the phone or the console. It then plays on the phone's or TV's own screen, at GTA's frame rate.
+- **The title slows down?** Lower **Over the title: frame rate**.
+- **Picture not in place, or jumpy?** Turn off **show over the title**, for the phone or the console. It then plays on the phone's or TV's own screen, at the title's frame rate.
 - **Notes early or late?** Change the **picture delay** for the way you play.
 - **Icon gone after a crash?** Turn **Icon on the phone** off and on again. Page Up always works.
+- **Rock Hard doesn't start, or says its sandbox isn't allowed?** Turn on **Run without browser sandbox** and open it again. Leave it off otherwise: the sandbox protects you if a downloaded song file is malicious.
+- **On KDE Plasma** Rock Hard loads a small KWin script while it is open, to follow the title's window. It is unloaded when Rock Hard ends.
 
-These settings are in Rock Hard under **Settings, In GTA**, and in GTA under **Pause, Settings, PengVIn, Mods**.
+These settings are in Rock Hard under **Settings, In the title**, and in the title's own menu under **Pause, Settings, PengVIn, Mods**. **Run without browser sandbox** is only in PengVIn's menu.
 
 ## Licences
 
-GPL-3.0-or-later, see `LICENSE`. The source is on the page this download came from. The icon follows PandaMart by Leejangh (GPL-3.0-or-later) and VISE by letilav0 (MIT, Copyright (c) 2026 letilav0). Rock Hard uses YARG.Core and YARG's art (LGPL-3.0-or-later), see the game's Credits. It runs in Electron: `app/LICENSE` and `app/LICENSES.chromium.html`.
+GPL-3.0-or-later, see `LICENSE`. The source is on the page this download came from. The icon follows PandaMart by Leejangh (GPL-3.0-or-later) and VISE by letilav0 (MIT, see `VISE-LICENSE.txt`). Rock Hard uses YARG.Core and YARG's art (LGPL-3.0-or-later), and other libraries: all licences are in `app/resources/app/game/licenses.txt`. It runs in Electron: `app/LICENSE` and `app/LICENSES.chromium.html`.

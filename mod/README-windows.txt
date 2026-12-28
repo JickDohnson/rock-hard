@@ -39,16 +39,16 @@ PLAY
  For songs: Play, then Main setlist, Festival or Find songs.
 
 SETTINGS
- In Rock Hard: Settings, In GTA. The phone and the TV each have "show over GTA":
+ In Rock Hard: Settings, In the title. The phone and the TV each have "show over the title":
    On:   drawn over GTA at your monitor's speed. It can sway a little.
    Off:  on the phone's or TV's own screen, at GTA's frame rate.
  The same settings are in rock-hard.ini in the mods folder.
 
 IF SOMETHING IS WRONG
    Picture trails the phone, or runs ahead:  move "tracking", or turn off
-                                             "show over GTA"
-   GTA slows down or stutters:               lower "Over GTA: frame rate", or
-                                             turn off "Go ahead of GTA"
+                                             "show over the title"
+   GTA slows down or stutters:               lower "Over the title: frame rate", or
+                                             turn off "Go ahead of the title"
    No icon on the phone:                     turn "Icon on the phone" off and
                                              on, then restart GTA. Page Up always
                                              works

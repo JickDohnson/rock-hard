@@ -19,7 +19,7 @@ addEventListener("change", (e) => { if (e.target.id === "lyricsOn") say(`lyrics 
 fetch("https://example.com").catch(() => {});
 // test/win/track.py: one flat colour in place of the game, so that its edges can be told from the phone's.
 if (globalThis.FLAT) document.body.append(Object.assign(document.createElement("div"), { style: "position:fixed;inset:0;background:#ff00ff;z-index:2147483646" }));
-// test/win/settings.txt: the settings' tab "In GTA": opens it and switches something there.
+// test/win/settings.txt: the settings' tab "In the title": opens it and switches something there.
 if (globalThis.SETUP) setTimeout(async () => {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms)), at = (k) => document.querySelector(`#gtaRows [data-key=${k}]`);
   document.querySelector("[data-go=settings]").click(); await wait(400);

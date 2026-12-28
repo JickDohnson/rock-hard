@@ -1,4 +1,4 @@
-// The mod's settings, for the tab "In GTA" in Rock Hard's own settings. PengVIn keeps them and shows them in GTA's menu as well,
+// The mod's settings, for the tab "In the title" in Rock Hard's own settings. PengVIn keeps them and shows them in GTA's menu as well,
 // but that one takes the controls only while Rock Hard is closed. SPDX-License-Identifier: GPL-3.0-or-later
 //
 // PengVIn saves each change, and calls the setting's own function for it, so both menus stay the same.

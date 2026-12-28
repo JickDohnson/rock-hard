@@ -6,7 +6,7 @@
 #   RH_CONSOLE=1 test/run.sh ... no-vise     on the in-game console, from its menu. With RH_OVER=1 too: over GTA, on its screen
 #   RH_BRIGHT=1 RH_OVER=1 test/run.sh ... no-vise   light that hides the phone. Needs X11
 #   RH_GUITAR=1 test/run.sh ... no-vise      a guitar with a modkit, made up with /dev/uinput
-#   RH_SETUP=1 test/run.sh ... no-vise       the settings' tab "In GTA". With RH_CONSOLE=1 too: on the TV
+#   RH_SETUP=1 test/run.sh ... no-vise       the settings' tab "In the title". With RH_CONSOLE=1 too: on the TV
 #   RH_SOFTWARE=1 test/run.sh ...     on a machine without a graphics card
 # It always plays the test song (demo/), whatever game is packed in, and never changes the folder you give it.
 set -euo pipefail

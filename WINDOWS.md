@@ -31,7 +31,7 @@ Different from Linux:
 
 - The icon on the phone comes the same way as on Linux (`grid.h`), but `win/natives.h` listens to the phone's calls, as PandaMart's DLL does. Where `vise_core.dll` is loaded it does nothing, and VISE adds the icon. It is only for build 1794606036 (1.0.2.1), and stays off after a crash as on Linux.
 - The console's menu: Linux checks GTA's picture and paints in the same frame. Here it is known a few frames later, so Rock Hard's tile and page can stay a moment too long.
-- The settings under Settings, In GTA are kept in `rock-hard.ini` in the mods folder. On Linux PengVIn keeps them (`mod/src/settings.h`), and has them in GTA's menu too. Songs and scores are in `%LOCALAPPDATA%\Rock Hard`.
+- The settings under Settings, In the title are kept in `rock-hard.ini` in the mods folder. On Linux PengVIn keeps them (`mod/src/settings.h`), and has them in GTA's menu too. Songs and scores are in `%LOCALAPPDATA%\Rock Hard`.
 
 ## Build
 
@@ -57,7 +57,7 @@ The whole mod is then in `dist-win`: `rock-hard.dll` and the folder `rock-hard`.
 |---|---|
 | `phone`, `console` | On their own screens |
 | `over`, `console-over`, `mouse` | Over GTA |
-| `settings`, `settings-tv` | The tab "In GTA" in the settings. The page needs `globalThis.SETUP = 1` before `hooks.js` |
+| `settings`, `settings-tv` | The tab "In the title" in the settings. The page needs `globalThis.SETUP = 1` before `hooks.js` |
 | `camera` | GTA gets no mouse while Rock Hard is open |
 | `icon`, `first`, `reopen` | The icon without VISE. Needs `RH_NOVISE=1` |
 | `pace` | How well a song keeps up. `RH_LOAD=30` keeps the card busy, `RH_BUSY=8` the processor, `RH_PAUSE` is the ms between frames |

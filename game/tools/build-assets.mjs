@@ -106,11 +106,5 @@ async function buildVorbis() {
     outfile: join(vendor, "ogg-vorbis.js"), bundle: true, format: "esm", minify: true, target: "es2021", legalComments: "none", logLevel: "warning",
     plugins: [{ name: "codec-parser-apart", setup(b) { b.onResolve({ filter: /^codec-parser$/ }, () => ({ path: "./codec-parser.js", external: true })); } }],
   });
-  writeFileSync(join(vendor, "ogg-vorbis.LICENSE"), [
-    "vendor/ogg-vorbis.js bundles @wasm-audio-decoders/ogg-vorbis and @wasm-audio-decoders/common (MIT License,",
-    "Copyright (c) Ethan Halsall, https://github.com/eshaz/wasm-audio-decoders), which include libvorbis and",
-    "libogg compiled to WebAssembly (BSD-3-Clause, Copyright (c) Xiph.Org Foundation).",
-    "vendor/codec-parser.js is codec-parser (LGPL-3.0-or-later, https://github.com/eshaz/codec-parser), see",
-    "codec-parser.LICENSE.", "",
-  ].join("\n"));
+  copyFileSync(join(ROOT, "licenses", "ogg-vorbis.txt"), join(vendor, "ogg-vorbis.LICENSE"));
 }
