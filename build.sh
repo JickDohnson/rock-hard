@@ -22,7 +22,7 @@ mv "$OUT/app/electron" "$OUT/app/rock-hard"
 rm -f "$OUT/app/resources/default_app.asar"
 find "$OUT/app/locales" -name '*.pak' ! -name 'en-US.pak' -delete
 
-${CXX:-g++} -std=c++20 -O2 -s -Wall -Wextra -shared -fPIC -fvisibility=hidden -static-libstdc++ -static-libgcc mod/src/rock_hard.cpp -o "$OUT/rock_hard.so" -pthread
+${CXX:-g++} -std=c++20 -O2 -s -Wall -Wextra -shared -fPIC -fvisibility=hidden -static-libstdc++ -static-libgcc -Wl,--version-script=mod/src/exports.map mod/src/rock_hard.cpp -o "$OUT/rock_hard.so" -pthread
 ${CXX:-g++} -std=c++20 -O2 -s -Wall -Wextra -static-libstdc++ -static-libgcc app/over.cpp -o "$OUT/app/over"
 cp mod/mod.toml mod/icon.png mod/icon.rgba mod/label.rgba mod/console/console-page.bgr mod/console/console-tile.rgba mod/console/console-marks.a8 mod/README.md LICENSE "$OUT/"
 mkdir -p "$OUT/images" && cp mod/images/*.jpg "$OUT/images/"       # shown beside the readme in PengVIn's Mods page
